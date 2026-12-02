@@ -1,0 +1,274 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  PSYCHOLOGIST
+  ADMIN
+
+  @@map("role")
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+
+  @@map("account_status")
+}
+
+enum VerificationStatus {
+  EN_ATTENTE
+  VERIFIE
+  REFUSE
+  A_COMPLETER
+
+  @@map("verification_status")
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  BOOKED
+
+  @@map("availability_status")
+}
+
+enum AppointmentStatus {
+  EN_ATTENTE
+  CONFIRME
+  REFUSE
+  ANNULE
+  TERMINE
+  ABSENT
+
+  @@map("appointment_status")
+}
+
+enum Language {
+  AR
+  FR
+  EN
+
+  @@map("language")
+}
+
+enum AvailabilityPreference {
+  MATIN
+  APRES_MIDI
+  SOIREE
+  FLEXIBLE
+
+  @@map("availability_preference")
+}
+
+model User {
+  id              String               @id @default(cuid())
+  firstName       String               @map("first_name")
+  lastName        String               @map("last_name")
+  email           String               @unique
+  passwordHash    String               @map("password_hash")
+  role            Role                 @default(PATIENT)
+  status          AccountStatus        @default(ACTIVE)
+  dateOfBirth     DateTime?            @map("date_of_birth") @db.Date
+  phone           String?
+  city            String?
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  psychologist    PsychologistProfile?
+  matchPreference MatchPreference?
+  appointments    Appointment[]        @relation("PatientAppointments")
+  favorites       Favorite[]           @relation("PatientFavorites")
+
+  @@map("users")
+}
+
+model PsychologistProfile {
+  id                  String                  @id @default(cuid())
+  userId              String                  @unique @map("user_id")
+  biography           String?
+  photoUrl            String?                 @map("photo_url")
+  diplomas            String?
+  licenseNumber       String?                 @map("license_number")
+  experienceYears     Int                     @default(0) @map("experience_years")
+  consultationPrice   Decimal                 @map("consultation_price") @db.Decimal(10, 2)
+  city                String
+  officeAddress       String                  @map("office_address")
+  languages           Language[]              @default([])
+  verificationStatus  VerificationStatus      @default(EN_ATTENTE) @map("verification_status")
+  verificationComment String?                 @map("verification_comment")
+  createdAt           DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialties         PsychologistSpecialty[]
+  concerns            PsychologistConcern[]
+  ageGroups           PsychologistAgeGroup[]
+  availabilities      Availability[]
+  appointments        Appointment[]           @relation("PsychologistAppointments")
+  favorites           Favorite[]              @relation("PsychologistFavorites")
+
+  @@map("psychologist_profiles")
+}
+
+model Specialty {
+  id            String                  @id @default(cuid())
+  name          String                  @unique
+  description   String?
+  psychologists PsychologistSpecialty[]
+  concerns      ConcernSpecialty[]
+
+  @@map("specialties")
+}
+
+model PsychologistSpecialty {
+  psychologistId String              @map("psychologist_id")
+  specialtyId    String              @map("specialty_id")
+  psychologist   PsychologistProfile @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
+  specialty      Specialty           @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+
+  @@id([psychologistId, specialtyId])
+  @@map("psychologist_specialties")
+}
+
+model ConcernCategory {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  concerns Concern[]
+
+  @@map("concern_categories")
+}
+
+model Concern {
+  id            String                   @id @default(cuid())
+  name          String
+  categoryId    String                   @map("category_id")
+  category      ConcernCategory          @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  specialties   ConcernSpecialty[]
+  psychologists PsychologistConcern[]
+  preferences   MatchPreferenceConcern[]
+
+  @@unique([categoryId, name])
+  @@map("concerns")
+}
+
+model ConcernSpecialty {
+  concernId   String    @map("concern_id")
+  specialtyId String    @map("specialty_id")
+  concern     Concern   @relation(fields: [concernId], references: [id], onDelete: Cascade)
+  specialty   Specialty @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+
+  @@id([concernId, specialtyId])
+  @@map("concern_specialties")
+}
+
+model PsychologistConcern {
+  psychologistId String              @map("psychologist_id")
+  concernId      String              @map("concern_id")
+  psychologist   PsychologistProfile @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
+  concern        Concern             @relation(fields: [concernId], references: [id], onDelete: Cascade)
+
+  @@id([psychologistId, concernId])
+  @@map("psychologist_concerns")
+}
+
+model AgeGroup {
+  id            String                 @id @default(cuid())
+  name          String                 @unique
+  minAge        Int                    @map("min_age")
+  maxAge        Int?                   @map("max_age")
+  psychologists PsychologistAgeGroup[]
+
+  @@map("age_groups")
+}
+
+model PsychologistAgeGroup {
+  psychologistId String              @map("psychologist_id")
+  ageGroupId     String              @map("age_group_id")
+  psychologist   PsychologistProfile @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
+  ageGroup       AgeGroup            @relation(fields: [ageGroupId], references: [id], onDelete: Cascade)
+
+  @@id([psychologistId, ageGroupId])
+  @@map("psychologist_age_groups")
+}
+
+model Availability {
+  id             String              @id @default(cuid())
+  psychologistId String              @map("psychologist_id")
+  date           DateTime            @db.Date
+  startTime      DateTime            @map("start_time") @db.Time(0)
+  endTime        DateTime            @map("end_time") @db.Time(0)
+  status         AvailabilityStatus  @default(AVAILABLE)
+  psychologist   PsychologistProfile @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
+  appointment    Appointment?
+
+  @@map("availabilities")
+}
+
+model MatchPreference {
+  id                   String                   @id @default(cuid())
+  patientId            String                   @unique @map("patient_id")
+  age                  Int?
+  city                 String?
+  budgetMin            Decimal?                 @map("budget_min") @db.Decimal(10, 2)
+  budgetMax            Decimal?                 @map("budget_max") @db.Decimal(10, 2)
+  preferredLanguage    Language?                @map("preferred_language")
+  selectedAvailability AvailabilityPreference[] @default([]) @map("selected_availability")
+  patient              User                     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  concerns             MatchPreferenceConcern[]
+
+  @@map("match_preferences")
+}
+
+model MatchPreferenceConcern {
+  preferenceId String          @map("preference_id")
+  concernId    String          @map("concern_id")
+  preference   MatchPreference @relation(fields: [preferenceId], references: [id], onDelete: Cascade)
+  concern      Concern         @relation(fields: [concernId], references: [id], onDelete: Cascade)
+
+  @@id([preferenceId, concernId])
+  @@map("match_preference_concerns")
+}
+
+model Appointment {
+  id              String              @id @default(cuid())
+  patientId       String              @map("patient_id")
+  psychologistId  String              @map("psychologist_id")
+  availabilityId  String              @unique @map("availability_id")
+  appointmentDate DateTime            @map("appointment_date") @db.Timestamptz(6)
+  status          AppointmentStatus   @default(EN_ATTENTE)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  patient         User                @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Restrict)
+  psychologist    PsychologistProfile @relation("PsychologistAppointments", fields: [psychologistId], references: [id], onDelete: Restrict)
+  availability    Availability        @relation(fields: [availabilityId], references: [id], onDelete: Restrict)
+  review          Review?
+
+  @@map("appointments")
+}
+
+model Review {
+  id            String      @id @default(cuid())
+  appointmentId String      @unique @map("appointment_id")
+  rating        Int
+  comment       String?
+  isHidden      Boolean     @default(false) @map("is_hidden")
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
+
+model Favorite {
+  id             String              @id @default(cuid())
+  patientId      String              @map("patient_id")
+  psychologistId String              @map("psychologist_id")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  patient        User                @relation("PatientFavorites", fields: [patientId], references: [id], onDelete: Cascade)
+  psychologist   PsychologistProfile @relation("PsychologistFavorites", fields: [psychologistId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, psychologistId])
+  @@map("favorites")
+}
