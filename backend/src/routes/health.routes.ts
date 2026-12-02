@@ -5,8 +5,10 @@ const router = Router();
 
 /**
  * @openapi
- * /api/health:
+ * /health:
  *   get:
+ *     tags: [System]
+ *     summary: Health check endpoint
  *     description: Checks whether the API and database are running.
  *     responses:
  *       200:
