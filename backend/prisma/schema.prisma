@@ -95,9 +95,9 @@ model PsychologistProfile {
   diplomas            String?
   licenseNumber       String?                 @map("license_number")
   experienceYears     Int                     @default(0) @map("experience_years")
-  consultationPrice   Decimal                 @map("consultation_price") @db.Decimal(10, 2)
-  city                String
-  officeAddress       String                  @map("office_address")
+  consultationPrice   Decimal?                @map("consultation_price") @db.Decimal(10, 2)
+  city                String?
+  officeAddress       String?                 @map("office_address")
   languages           Language[]              @default([])
   verificationStatus  VerificationStatus      @default(EN_ATTENTE) @map("verification_status")
   verificationComment String?                 @map("verification_comment")

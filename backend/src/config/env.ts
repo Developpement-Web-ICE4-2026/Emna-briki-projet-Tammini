@@ -15,7 +15,15 @@ if (CORS_ORIGIN.trim().length === 0) {
   throw new Error("CORS_ORIGIN must not be empty.");
 }
 
+const JWT_SECRET = process.env.JWT_SECRET;
+
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET must be set.");
+}
+
 export const env = {
   API_PORT,
-  CORS_ORIGIN
+  CORS_ORIGIN,
+  JWT_SECRET,
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? "1d"
 };
