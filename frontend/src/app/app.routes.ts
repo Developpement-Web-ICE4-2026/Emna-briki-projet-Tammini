@@ -1,9 +1,8 @@
-import { Routes } from '@angular/router';
 import { ComingSoonComponent } from './shared/components/coming-soon/coming-soon.component';
 import { HomeComponent } from './features/home/home.component';
 import { NotFoundComponent } from './shared/components/not-found/not-found.component';
-import { LoginComponent } from './features/auth/login/login.component';
-import { RegisterComponent } from './features/auth/register/register.component';
+import { ResolveFn, Routes, UrlMatcher } from '@angular/router';
+import { AuthPageComponent, AuthPageMode } from './features/auth/auth-page/auth-page.component';
 import { AdminDashboardComponent } from './features/dashboard/admin-dashboard.component';
 import { PatientDashboardComponent } from './features/dashboard/patient-dashboard.component';
 import { PsychologistDashboardComponent } from './features/dashboard/psychologist-dashboard.component';
@@ -11,14 +10,31 @@ import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 import { ForbiddenComponent } from './shared/components/forbidden/forbidden.component';
 
+const authPageMatcher: UrlMatcher = (segments) => {
+  const isAuthPath =
+    segments.length === 1 && (segments[0].path === 'login' || segments[0].path === 'register');
+
+  return isAuthPath ? { consumed: segments } : null;
+};
+
+const authPageModeResolver: ResolveFn<AuthPageMode> = (route) =>
+  route.url[0]?.path === 'register' ? 'register' : 'login';
+
 export const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
   { path: 'home', component: HomeComponent },
   { path: 'matching', component: ComingSoonComponent },
   { path: 'psychologists', component: ComingSoonComponent },
-  { path: 'login', component: LoginComponent },
   { path: 'connexion', redirectTo: 'login' },
-  { path: 'register', component: RegisterComponent },
+  {
+    // Sharing one route config lets the form mode change without recreating the page.
+    matcher: authPageMatcher,
+    component: AuthPageComponent,
+    // The resolver updates this mode from the matched URL segment.
+    data: { mode: 'login' },
+    resolve: { mode: authPageModeResolver },
+    runGuardsAndResolvers: 'always',
+  },
   {
     path: 'patient/dashboard',
     component: PatientDashboardComponent,

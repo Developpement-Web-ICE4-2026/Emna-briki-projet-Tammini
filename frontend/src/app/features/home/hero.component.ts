@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -6,33 +6,15 @@ import { RouterLink } from '@angular/router';
   imports: [RouterLink],
   template: `
     <section
-      class="relative isolate flex min-h-[85vh] items-center overflow-hidden bg-soft-blue"
+      class="relative isolate flex min-h-[88vh] items-center overflow-hidden bg-soft-blue"
       aria-labelledby="hero-heading"
     >
       <div class="absolute inset-0 -z-10" aria-hidden="true">
-        @if (prefersReducedMotion()) {
-          <img
-            class="h-full w-full object-cover"
-            src="/videos/hero-poster.png"
-            alt=""
-          >
-        } @else {
-          <video
-            class="h-full w-full object-cover"
-            src="/videos/hero.mp4"
-            poster="/videos/hero-poster.png"
-            autoplay
-            muted
-            loop
-            playsinline
-            preload="metadata"
-            aria-hidden="true"
-          ></video>
-        }
+        <img class="hero-image h-full w-full object-cover" src="/images/hero.jpg" alt="" />
       </div>
 
       <div
-        class="absolute inset-y-0 left-0 z-0 w-full bg-gradient-to-r from-white/95 via-white/90 to-white/55 md:w-[78%] md:to-transparent"
+        class="absolute inset-y-0 left-0 z-0 w-full bg-gradient-to-r from-white/95 via-white/85 to-white/20 md:w-[78%] md:to-transparent"
         aria-hidden="true"
       ></div>
 
@@ -50,8 +32,8 @@ import { RouterLink } from '@angular/router';
           </h1>
 
           <p class="mt-6 max-w-xl text-base leading-7 text-ink md:text-lg md:leading-8">
-            Dites-nous ce que vous traversez, où vous habitez et dans quelle langue vous
-            préférez parler. Nous vous présentons des psychologues qui vous correspondent.
+            Dites-nous ce que vous traversez, où vous habitez et dans quelle langue vous préférez
+            parler. Nous vous présentons des psychologues qui vous correspondent.
           </p>
 
           <div class="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -74,22 +56,28 @@ import { RouterLink } from '@angular/router';
       </div>
     </section>
   `,
+  styles: [
+    `
+      @keyframes hero-image-zoom {
+        from {
+          transform: scale(1);
+        }
+
+        to {
+          transform: scale(1.06);
+        }
+      }
+
+      .hero-image {
+        animation: hero-image-zoom 20s ease-in-out infinite alternate;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .hero-image {
+          animation: none;
+        }
+      }
+    `,
+  ],
 })
-export class HeroComponent {
-  private readonly motionPreference = window.matchMedia(
-    '(prefers-reduced-motion: reduce)',
-  );
-  private readonly destroyRef = inject(DestroyRef);
-  readonly prefersReducedMotion = signal(this.motionPreference.matches);
-
-  constructor() {
-    const updatePreference = (event: MediaQueryListEvent) => {
-      this.prefersReducedMotion.set(event.matches);
-    };
-
-    this.motionPreference.addEventListener('change', updatePreference);
-    this.destroyRef.onDestroy(() => {
-      this.motionPreference.removeEventListener('change', updatePreference);
-    });
-  }
-}
+export class HeroComponent {}

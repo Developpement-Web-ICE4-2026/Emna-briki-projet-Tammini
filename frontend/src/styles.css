@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   --color-primary: #7e99b4;
@@ -8,8 +8,8 @@
   --color-blush: #f0d1cc;
   --color-beige: #e1d4b7;
   --color-ink: #2f3e4e;
-  --font-serif: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Inter", Arial, sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Inter', Arial, sans-serif;
 }
 
 * {
@@ -30,4 +30,27 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.app-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 700ms ease-out,
+    transform 700ms ease-out;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.app-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-reveal,
+  .app-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
