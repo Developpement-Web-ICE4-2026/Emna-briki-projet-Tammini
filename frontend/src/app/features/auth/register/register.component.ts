@@ -1,20 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, EventEmitter, inject, Input, Output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { RegisterRequest } from '../../../core/models/auth.model';
-import { Role } from '../../../core/models/user.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { matchPasswordsValidator } from '../../../shared/validators/match-passwords.validator';
 import { passwordStrengthValidator } from '../../../shared/validators/password-strength.validator';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule],
   template: `
-    <main class="bg-soft-blue/30 px-5 py-12 md:py-16">
-      <section class="mx-auto max-w-2xl rounded-2xl bg-white p-6 shadow-sm md:p-10">
+    <div class="bg-soft-blue/30 px-5 py-12 md:py-16" [class.auth-page-child]="embedded">
+      <section
+        class="mx-auto max-w-2xl rounded-2xl bg-white p-6 shadow-sm md:p-10"
+        [class.auth-page-child-card]="embedded"
+      >
         <p class="text-sm font-semibold tracking-wide text-ink/65">Un premier pas, simplement</p>
         <h1 class="mt-2 font-serif text-4xl font-medium text-ink">Créer un compte</h1>
         <p class="mt-3 leading-7 text-ink/70">
@@ -201,15 +202,39 @@ import { passwordStrengthValidator } from '../../../shared/validators/password-s
 
         <p class="mt-6 text-center text-sm text-ink/75">
           Déjà inscrit·e ?
-          <a class="font-semibold text-ink underline underline-offset-4" routerLink="/login">
+          <button
+            class="font-semibold text-ink underline underline-offset-4"
+            type="button"
+            (click)="switchMode.emit()"
+          >
             Se connecter
-          </a>
+          </button>
         </p>
       </section>
-    </main>
+    </div>
   `,
+  styles: [
+    `
+      .auth-page-child {
+        min-height: 100%;
+        background: transparent;
+        padding: 0;
+      }
+
+      .auth-page-child-card {
+        max-width: 40rem;
+        border-radius: 0;
+        background: transparent;
+        padding: 0;
+        box-shadow: none;
+      }
+    `,
+  ],
 })
 export class RegisterComponent {
+  @Input() embedded = false;
+  @Output() readonly switchMode = new EventEmitter<void>();
+
   private readonly formBuilder = inject(FormBuilder);
   private readonly auth = inject(AuthService);
 
