@@ -57,7 +57,8 @@ export class FooterComponent implements OnInit {
   readonly links = [
     { label: 'Accueil', path: '/home' },
     { label: 'Psychologues', path: '/psychologists' },
-    { label: 'Connexion', path: '/connexion' },
+    { label: 'Connexion', path: '/login' },
+    { label: 'Créer un compte', path: '/register' },
   ];
 
   ngOnInit(): void {
