@@ -1,10 +1,11 @@
-# Backend and frontend services will be added later.
 services:
   db:
     image: postgres:16-alpine
     container_name: tammini-db
-    env_file:
-      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tammini}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tammini_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-tammini_db}
     ports:
       - "5432:5432"
     volumes:
@@ -14,6 +15,40 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: tammini-api
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-tammini}:${POSTGRES_PASSWORD:-tammini_dev}@db:5432/${POSTGRES_DB:-tammini_db}?schema=public"
+      API_PORT: "5000"
+      JWT_SECRET: ${JWT_SECRET:-change_me_with_a_long_random_string}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      CORS_ORIGIN: http://localhost:4200
+      RUN_SEED: ${RUN_SEED:-true}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5000/api/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: tammini-web
+    ports:
+      - "4200:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   tammini-db-data:
