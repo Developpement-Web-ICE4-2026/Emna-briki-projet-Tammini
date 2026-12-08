@@ -20,6 +20,7 @@ export const errorMiddleware: ErrorRequestHandler = (error: unknown, _req, res, 
 
   if (error instanceof AppError) {
     res.status(error.statusCode).json({
+      ...error.details,
       message: error.message,
       status: error.statusCode
     });

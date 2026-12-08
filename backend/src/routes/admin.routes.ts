@@ -1,8 +1,11 @@
 import { Role } from "@prisma/client";
 import { Router } from "express";
 import { authenticate, authorize } from "../middlewares/auth.middleware";
+import verificationsRouter from "../modules/psychologists/admin-verifications.routes";
 
 const router = Router();
+
+router.use("/verifications", verificationsRouter);
 
 /**
  * @openapi

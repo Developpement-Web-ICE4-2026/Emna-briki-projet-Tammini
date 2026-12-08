@@ -54,6 +54,7 @@ const psychologists = [
     firstName: "Amira",
     lastName: "Ben Youssef",
     city: "Tunis",
+    photoUrl: "https://i.pravatar.cc/300?img=47",
     biography: "Psychologue fictive spécialisée en thérapies cognitives et comportementales.",
     officeAddress: "12 avenue Habib Bourguiba, Tunis",
     diplomas: "Master fictif en psychologie clinique",
@@ -64,13 +65,16 @@ const psychologists = [
     specialties: ["TCC", "Psychologie clinique"],
     concerns: ["Stress", "Anxiété", "Insomnie", "Burnout"],
     ageGroups: ["Adultes", "Adolescents"],
-    availabilityStartHour: 9
+    availabilityStartHour: 9,
+    verificationStatus: VerificationStatus.VERIFIE,
+    verificationComment: null
   },
   {
     email: "leila.trabelsi@example.tn",
     firstName: "Leila",
     lastName: "Trabelsi",
     city: "Sfax",
+    photoUrl: "https://i.pravatar.cc/300?img=12",
     biography: "Psychologue fictive spécialisée dans l'accompagnement familial.",
     officeAddress: "8 rue de la République, Sfax",
     diplomas: "Master fictif en psychologie",
@@ -81,13 +85,16 @@ const psychologists = [
     specialties: ["Psychologie clinique", "Thérapie familiale", "Thérapie systémique"],
     concerns: ["Tristesse", "Relations familiales", "Confiance en soi"],
     ageGroups: ["Enfants", "Adolescents", "Adultes"],
-    availabilityStartHour: 13
+    availabilityStartHour: 13,
+    verificationStatus: VerificationStatus.VERIFIE,
+    verificationComment: null
   },
   {
     email: "sami.gharbi@example.tn",
     firstName: "Sami",
     lastName: "Gharbi",
     city: "Sousse",
+    photoUrl: "https://i.pravatar.cc/300?img=33",
     biography: "Psychologue fictif spécialisé en psychologie du travail et thérapie de couple.",
     officeAddress: "21 avenue Mohamed V, Sousse",
     diplomas: "Master fictif en psychologie du travail",
@@ -98,7 +105,69 @@ const psychologists = [
     specialties: ["Psychologie du travail", "Thérapie de couple"],
     concerns: ["Burnout", "Stress professionnel", "Relations amoureuses", "Pression des examens"],
     ageGroups: ["Adolescents", "Adultes", "Personnes âgées"],
-    availabilityStartHour: 17
+    availabilityStartHour: 17,
+    verificationStatus: VerificationStatus.VERIFIE,
+    verificationComment: null
+  },
+  {
+    email: "ines.khemiri@example.tn",
+    firstName: "Ines",
+    lastName: "Khemiri",
+    city: "Ariana",
+    photoUrl: "https://i.pravatar.cc/300?img=44",
+    biography: "Psychologue fictive accompagnant les adultes dans la gestion du stress.",
+    officeAddress: "5 avenue de l'Indépendance, Ariana",
+    diplomas: "Master fictif en psychologie clinique",
+    licenseNumber: "TN-PSY-1004",
+    experienceYears: 6,
+    consultationPrice: "70.00",
+    languages: [Language.AR, Language.FR],
+    specialties: ["Psychologie clinique", "TCC"],
+    concerns: ["Stress", "Anxiété", "Confiance en soi"],
+    ageGroups: ["Adultes"],
+    availabilityStartHour: 10,
+    verificationStatus: VerificationStatus.EN_ATTENTE,
+    verificationComment: null
+  },
+  {
+    email: "walid.mansouri@example.tn",
+    firstName: "Walid",
+    lastName: "Mansouri",
+    city: "Nabeul",
+    photoUrl: "https://i.pravatar.cc/300?img=56",
+    biography: "Psychologue fictif spécialisé dans l'accompagnement des jeunes adultes.",
+    officeAddress: "18 rue de la République, Nabeul",
+    diplomas: "Master fictif en psychologie",
+    licenseNumber: "TN-PSY-1005",
+    experienceYears: 4,
+    consultationPrice: "90.00",
+    languages: [Language.AR, Language.EN],
+    specialties: ["Psychologie de l'enfant et de l'adolescent", "TCC"],
+    concerns: ["Stress académique", "Pression des examens"],
+    ageGroups: ["Adolescents", "Adultes"],
+    availabilityStartHour: 14,
+    verificationStatus: VerificationStatus.EN_ATTENTE,
+    verificationComment: null
+  },
+  {
+    email: "sana.benamor@example.tn",
+    firstName: "Sana",
+    lastName: "Ben Amor",
+    city: "Tunis",
+    photoUrl: "https://i.pravatar.cc/300?img=68",
+    biography: "Psychologue fictive proposant un accompagnement individuel et familial.",
+    officeAddress: "22 rue de Marseille, Tunis",
+    diplomas: null,
+    licenseNumber: null,
+    experienceYears: 3,
+    consultationPrice: "60.00",
+    languages: [Language.AR, Language.FR, Language.EN],
+    specialties: ["Thérapie familiale", "Thérapie systémique"],
+    concerns: ["Relations familiales", "Relations amoureuses"],
+    ageGroups: ["Adultes"],
+    availabilityStartHour: 11,
+    verificationStatus: VerificationStatus.A_COMPLETER,
+    verificationComment: "Veuillez compléter vos diplômes et votre numéro d'enregistrement."
   }
 ];
 
@@ -211,7 +280,6 @@ async function seed(): Promise<void> {
         city: data.city
       },
       create: {
-        id: `seed-psychologist-${psychologistIndex + 1}`,
         firstName: data.firstName,
         lastName: data.lastName,
         email: data.email,
@@ -225,6 +293,7 @@ async function seed(): Promise<void> {
       where: { userId: user.id },
       update: {
         biography: data.biography,
+        photoUrl: data.photoUrl,
         diplomas: data.diplomas,
         licenseNumber: data.licenseNumber,
         experienceYears: data.experienceYears,
@@ -232,11 +301,13 @@ async function seed(): Promise<void> {
         city: data.city,
         officeAddress: data.officeAddress,
         languages: data.languages,
-        verificationStatus: VerificationStatus.VERIFIE
+        verificationStatus: data.verificationStatus,
+        verificationComment: data.verificationComment
       },
       create: {
         userId: user.id,
         biography: data.biography,
+        photoUrl: data.photoUrl,
         diplomas: data.diplomas,
         licenseNumber: data.licenseNumber,
         experienceYears: data.experienceYears,
@@ -244,7 +315,8 @@ async function seed(): Promise<void> {
         city: data.city,
         officeAddress: data.officeAddress,
         languages: data.languages,
-        verificationStatus: VerificationStatus.VERIFIE
+        verificationStatus: data.verificationStatus,
+        verificationComment: data.verificationComment
       }
     });
 

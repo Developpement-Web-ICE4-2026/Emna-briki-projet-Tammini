@@ -19,6 +19,10 @@ export const openApiSpec = swaggerJsdoc({
       description:
         "API REST de Tammini, plateforme tunisienne de mise en relation entre patients et psychologues."
     },
+    tags: [
+      { name: "Psychologues", description: "Recherche et gestion des profils psychologues." },
+      { name: "Administration", description: "Examen et vérification des profils professionnels." }
+    ],
     servers: [
       {
         url: "http://localhost:5000/api"
@@ -37,7 +41,7 @@ export const openApiSpec = swaggerJsdoc({
           type: "object",
           required: ["id", "firstName", "lastName", "email", "role", "status", "createdAt", "updatedAt"],
           properties: {
-            id: { type: "string", example: "cm123user" },
+            id: { type: "string", example: "cm12345678901234567890124" },
             firstName: { type: "string", example: "Nour" },
             lastName: { type: "string", example: "Patient" },
             email: { type: "string", format: "email", example: "patient@example.tn" },
@@ -77,6 +81,201 @@ export const openApiSpec = swaggerJsdoc({
           properties: {
             token: { type: "string", example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." },
             user: { $ref: "#/components/schemas/PublicUser" }
+          }
+        },
+        PsychologistReference: {
+          type: "object",
+          required: ["id", "name"],
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890125" },
+            name: { type: "string", example: "Psychologie clinique" }
+          }
+        },
+        PsychologistSearchItem: {
+          type: "object",
+          required: [
+            "id", "firstName", "lastName", "photoUrl", "city", "consultationPrice",
+            "experienceYears", "languages", "specialties", "concerns", "averageRating", "reviewCount"
+          ],
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890123" },
+            firstName: { type: "string", example: "Amira" },
+            lastName: { type: "string", example: "Ben Youssef" },
+            photoUrl: { type: "string", format: "uri", nullable: true },
+            city: { type: "string", nullable: true, example: "Tunis" },
+            consultationPrice: { type: "number", nullable: true, example: 80 },
+            experienceYears: { type: "integer", example: 8 },
+            languages: { type: "array", items: { type: "string", enum: ["AR", "FR", "EN"] } },
+            specialties: {
+              type: "array",
+              items: { $ref: "#/components/schemas/PsychologistReference" }
+            },
+            concerns: {
+              type: "array",
+              items: { $ref: "#/components/schemas/PsychologistReference" }
+            },
+            averageRating: { type: "number", nullable: true, example: null },
+            reviewCount: { type: "integer", example: 0 }
+          }
+        },
+        PsychologistSearchResponse: {
+          type: "object",
+          required: ["items", "total", "page", "limit", "totalPages"],
+          properties: {
+            items: {
+              type: "array",
+              items: { $ref: "#/components/schemas/PsychologistSearchItem" }
+            },
+            total: { type: "integer", example: 12 },
+            page: { type: "integer", example: 1 },
+            limit: { type: "integer", example: 9 },
+            totalPages: { type: "integer", example: 2 }
+          }
+        },
+        PsychologistPublicProfile: {
+          type: "object",
+          required: [
+            "id", "firstName", "lastName", "biography", "photoUrl", "diplomas",
+            "experienceYears", "consultationPrice", "city", "officeAddress", "languages",
+            "specialties", "concerns", "ageGroups", "averageRating", "reviewCount"
+          ],
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890123" },
+            firstName: { type: "string", example: "Amira" },
+            lastName: { type: "string", example: "Ben Youssef" },
+            biography: { type: "string", nullable: true },
+            photoUrl: { type: "string", format: "uri", nullable: true },
+            diplomas: { type: "string", nullable: true },
+            experienceYears: { type: "integer", example: 8 },
+            consultationPrice: { type: "number", nullable: true, example: 80 },
+            city: { type: "string", nullable: true, example: "Tunis" },
+            officeAddress: { type: "string", nullable: true },
+            languages: { type: "array", items: { type: "string", enum: ["AR", "FR", "EN"] } },
+            specialties: {
+              type: "array",
+              items: { $ref: "#/components/schemas/PsychologistReference" }
+            },
+            concerns: {
+              type: "array",
+              items: { $ref: "#/components/schemas/PsychologistReference" }
+            },
+            ageGroups: {
+              type: "array",
+              items: {
+                type: "object",
+                required: ["id", "name", "minAge", "maxAge"],
+                properties: {
+                  id: { type: "string", example: "cm12345678901234567890127" },
+                  name: { type: "string", example: "Adultes" },
+                  minAge: { type: "integer", example: 18 },
+                  maxAge: { type: "integer", nullable: true, example: 64 }
+                }
+              }
+            },
+            averageRating: { type: "number", nullable: true, example: null },
+            reviewCount: { type: "integer", example: 0 }
+          }
+        },
+        PsychologistOwnProfile: {
+          type: "object",
+          description: "Profil privé retourné au psychologue propriétaire ou à l'administrateur.",
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890123" },
+            userId: { type: "string", example: "cm12345678901234567890124" },
+            user: {
+              type: "object",
+              properties: {
+                id: { type: "string", example: "cm12345678901234567890124" },
+                firstName: { type: "string", example: "Amira" },
+                lastName: { type: "string", example: "Ben Youssef" },
+                email: { type: "string", format: "email", example: "amira@example.tn" },
+                phone: { type: "string", nullable: true },
+                city: { type: "string", nullable: true }
+              }
+            },
+            biography: { type: "string", nullable: true, maxLength: 2000 },
+            photoUrl: { type: "string", format: "uri", nullable: true },
+            diplomas: { type: "string", nullable: true },
+            licenseNumber: { type: "string", nullable: true, example: "TN-PSY-2040" },
+            experienceYears: { type: "integer", example: 8 },
+            consultationPrice: { type: "number", nullable: true, example: 80 },
+            city: { type: "string", nullable: true, example: "Tunis" },
+            officeAddress: { type: "string", nullable: true },
+            languages: { type: "array", items: { type: "string", enum: ["AR", "FR", "EN"] } },
+            verificationStatus: {
+              type: "string",
+              enum: ["EN_ATTENTE", "VERIFIE", "REFUSE", "A_COMPLETER"]
+            },
+            verificationComment: { type: "string", nullable: true },
+            specialties: {
+              type: "array",
+              items: { $ref: "#/components/schemas/PsychologistReference" }
+            },
+            concerns: { type: "array", items: { type: "object" } },
+            ageGroups: { type: "array", items: { type: "object" } },
+            updatedAt: { type: "string", format: "date-time" }
+          }
+        },
+        PsychologistProfileUpdateRequest: {
+          type: "object",
+          minProperties: 1,
+          properties: {
+            biography: { type: "string", nullable: true, maxLength: 2000 },
+            photoUrl: { type: "string", format: "uri", nullable: true },
+            diplomas: { type: "string", nullable: true },
+            licenseNumber: { type: "string", nullable: true },
+            experienceYears: { type: "integer", minimum: 0, maximum: 60 },
+            consultationPrice: { type: "number", minimum: 20, maximum: 500, nullable: true },
+            city: { type: "string", nullable: true },
+            officeAddress: { type: "string", nullable: true },
+            languages: { type: "array", items: { type: "string", enum: ["AR", "FR", "EN"] } },
+            specialtyIds: { type: "array", items: { type: "string", example: "cm12345678901234567890125" } },
+            concernIds: { type: "array", items: { type: "string", example: "cm12345678901234567890126" } },
+            ageGroupIds: { type: "array", items: { type: "string", example: "cm12345678901234567890127" } }
+          }
+        },
+        VerificationListItem: {
+          type: "object",
+          required: [
+            "id", "city", "diplomas", "licenseNumber", "verificationStatus",
+            "updatedAt", "firstName", "lastName", "email"
+          ],
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890123" },
+            firstName: { type: "string", example: "Amira" },
+            lastName: { type: "string", example: "Ben Youssef" },
+            email: { type: "string", format: "email", example: "amira@example.tn" },
+            city: { type: "string", nullable: true, example: "Tunis" },
+            diplomas: { type: "string", nullable: true },
+            licenseNumber: { type: "string", nullable: true },
+            verificationStatus: { type: "string", enum: ["EN_ATTENTE", "VERIFIE", "REFUSE", "A_COMPLETER"] },
+            updatedAt: { type: "string", format: "date-time" }
+          }
+        },
+        VerificationDecisionRequest: {
+          type: "object",
+          required: ["status"],
+          properties: {
+            status: { type: "string", enum: ["VERIFIE", "REFUSE", "A_COMPLETER"] },
+            comment: {
+              type: "string",
+              description: "Obligatoire avec au moins 5 caractères sauf pour VERIFIE.",
+              example: "Merci de préciser votre expérience."
+            }
+          },
+          example: { status: "VERIFIE" }
+        },
+        MissingFieldsErrorResponse: {
+          type: "object",
+          required: ["message", "status", "missingFields"],
+          properties: {
+            message: { type: "string", example: "Le profil est incomplet." },
+            status: { type: "integer", example: 400 },
+            missingFields: {
+              type: "array",
+              items: { type: "string" },
+              example: ["biography", "specialtyIds", "ageGroupIds"]
+            }
           }
         },
         ErrorResponse: {
