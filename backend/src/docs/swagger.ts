@@ -21,7 +21,10 @@ export const openApiSpec = swaggerJsdoc({
     },
     tags: [
       { name: "Psychologues", description: "Recherche et gestion des profils psychologues." },
-      { name: "Administration", description: "Examen et vérification des profils professionnels." }
+      { name: "Administration", description: "Examen et vérification des profils professionnels." },
+      { name: "Spécialités", description: "Référentiel des spécialités." },
+      { name: "Mots-clés", description: "Référentiel des motifs d'accompagnement." },
+      { name: "Tranches d'âge", description: "Référentiel des tranches d'âge." }
     ],
     servers: [
       {
@@ -89,6 +92,47 @@ export const openApiSpec = swaggerJsdoc({
           properties: {
             id: { type: "string", example: "cm12345678901234567890125" },
             name: { type: "string", example: "Psychologie clinique" }
+          }
+        },
+        Specialty: {
+          type: "object",
+          required: ["id", "name", "description"],
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890125" },
+            name: { type: "string", example: "Psychologie clinique" },
+            description: { type: "string", nullable: true, example: "Accompagnement clinique." }
+          }
+        },
+        ConcernCategory: {
+          type: "object",
+          required: ["id", "name"],
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890128" },
+            name: { type: "string", example: "Émotions" }
+          }
+        },
+        Concern: {
+          type: "object",
+          required: ["id", "name", "categoryId", "category", "specialties"],
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890126" },
+            name: { type: "string", example: "Anxiété" },
+            categoryId: { type: "string", example: "cm12345678901234567890128" },
+            category: { $ref: "#/components/schemas/ConcernCategory" },
+            specialties: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Specialty" }
+            }
+          }
+        },
+        AgeGroup: {
+          type: "object",
+          required: ["id", "name", "minAge", "maxAge"],
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890127" },
+            name: { type: "string", example: "Adultes" },
+            minAge: { type: "integer", minimum: 0, maximum: 120, example: 18 },
+            maxAge: { type: "integer", minimum: 0, maximum: 120, nullable: true, example: 64 }
           }
         },
         PsychologistSearchItem: {
