@@ -1,5 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AdminVerificationService } from '../../core/services/admin-verification.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { apiErrorMessage } from '../../shared/utils/api-error-message';
 
 @Component({
   selector: 'app-admin-layout',
@@ -39,6 +42,22 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
                 Mots-clés
               </a>
               <a
+                class="flex items-center justify-between gap-3 whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium text-ink/75 transition hover:bg-beige/35 hover:text-ink"
+                routerLink="/admin/verifications"
+                routerLinkActive="bg-soft-blue/60 text-ink"
+                ariaCurrentWhenActive="page"
+              >
+                <span>Vérifications</span>
+                @if (verifications.pendingCount() > 0) {
+                  <span
+                    class="inline-flex min-w-6 items-center justify-center rounded-full bg-blush px-2 py-0.5 text-xs font-bold text-ink"
+                    [attr.aria-label]="verifications.pendingCount() + ' profils en attente'"
+                  >
+                    {{ verifications.pendingCount() }}
+                  </span>
+                }
+              </a>
+              <a
                 class="whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium text-ink/75 transition hover:bg-beige/35 hover:text-ink"
                 routerLink="/admin/age-groups"
                 routerLinkActive="bg-soft-blue/60 text-ink"
@@ -56,4 +75,14 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     </div>
   `,
 })
-export class AdminLayoutComponent {}
+export class AdminLayoutComponent {
+  readonly verifications = inject(AdminVerificationService);
+  private readonly notifications = inject(NotificationService);
+
+  constructor() {
+    this.verifications.refreshPendingCount().subscribe({
+      error: (error: unknown) =>
+        this.notifications.show(apiErrorMessage(error, 'Le nombre de profils à vérifier est indisponible.')),
+    });
+  }
+}

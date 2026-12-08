@@ -34,6 +34,69 @@ export interface PsychologistProfile extends PsychologistSummary {
   ageGroups: PsychologistAgeGroup[];
 }
 
+export interface PsychologistOwnProfile {
+  id: string;
+  userId: string;
+  user: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string | null;
+    city: string | null;
+  };
+  biography: string | null;
+  photoUrl: string | null;
+  diplomas: string | null;
+  licenseNumber: string | null;
+  experienceYears: number;
+  consultationPrice: number | null;
+  city: string | null;
+  officeAddress: string | null;
+  languages: LanguageCode[];
+  verificationStatus: VerificationStatus;
+  verificationComment: string | null;
+  specialties: PsychologistReference[];
+  concerns: Array<PsychologistReference & { category: PsychologistReference }>;
+  ageGroups: PsychologistAgeGroup[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PsychologistProfileUpdate {
+  biography: string | null;
+  photoUrl: string | null;
+  diplomas: string | null;
+  licenseNumber: string | null;
+  experienceYears: number;
+  consultationPrice: number | null;
+  city: string | null;
+  officeAddress: string | null;
+  languages: LanguageCode[];
+  specialtyIds: string[];
+  concernIds: string[];
+  ageGroupIds: string[];
+}
+
+export interface VerificationListItem {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  city: string | null;
+  diplomas: string | null;
+  licenseNumber: string | null;
+  verificationStatus: VerificationStatus;
+  updatedAt: string;
+}
+
+export type VerificationDecisionStatus = Exclude<VerificationStatus, 'EN_ATTENTE'>;
+
+export interface VerificationDecision {
+  status: VerificationDecisionStatus;
+  comment?: string;
+}
+
 export interface PsychologistSearchResponse {
   items: PsychologistSummary[];
   total: number;
