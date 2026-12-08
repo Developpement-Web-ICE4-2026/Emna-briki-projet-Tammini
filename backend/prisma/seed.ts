@@ -30,11 +30,21 @@ const specialtyNames = [
 ];
 
 const concernSpecialtyLinks = [
-  { concern: "Insomnie", specialties: ["TCC"] },
+  { concern: "Stress", specialties: ["TCC", "Psychologie clinique"] },
   { concern: "Anxiété", specialties: ["TCC", "Psychologie clinique"] },
-  { concern: "Relations amoureuses", specialties: ["Thérapie de couple", "Thérapie systémique"] },
+  { concern: "Tristesse", specialties: ["TCC", "Psychologie clinique"] },
+  { concern: "Insomnie", specialties: ["TCC"] },
+  { concern: "Difficultés de sommeil", specialties: ["TCC"] },
   { concern: "Relations familiales", specialties: ["Thérapie familiale", "Thérapie systémique"] },
+  { concern: "Relations amoureuses", specialties: ["Thérapie de couple", "Thérapie systémique"] },
   { concern: "Burnout", specialties: ["Psychologie du travail", "TCC"] },
+  { concern: "Stress professionnel", specialties: ["Psychologie du travail", "TCC"] },
+  { concern: "Confiance en soi", specialties: ["Psychologie clinique", "TCC"] },
+  { concern: "Estime de soi", specialties: ["Psychologie clinique", "TCC"] },
+  {
+    concern: "Stress académique",
+    specialties: ["Psychologie de l'enfant et de l'adolescent", "TCC"]
+  },
   {
     concern: "Pression des examens",
     specialties: ["Psychologie de l'enfant et de l'adolescent", "TCC"]
@@ -138,7 +148,7 @@ async function seed(): Promise<void> {
 
     for (const name of categoryData.concerns) {
       const concern = await prisma.concern.upsert({
-        where: { categoryId_name: { categoryId: category.id, name } },
+        where: { name },
         update: {},
         create: { name, categoryId: category.id }
       });
