@@ -23,6 +23,7 @@ export const openApiSpec = swaggerJsdoc({
       { name: "Psychologues", description: "Recherche et gestion des profils psychologues." },
       { name: "Administration", description: "Examen et vérification des profils professionnels." },
       { name: "Spécialités", description: "Référentiel des spécialités." },
+      { name: "Catégories", description: "Catégories des mots-clés d'accompagnement." },
       { name: "Mots-clés", description: "Référentiel des motifs d'accompagnement." },
       { name: "Tranches d'âge", description: "Référentiel des tranches d'âge." }
     ],
@@ -123,6 +124,113 @@ export const openApiSpec = swaggerJsdoc({
               type: "array",
               items: { $ref: "#/components/schemas/Specialty" }
             }
+          }
+        },
+        ConcernCategoryWithConcerns: {
+          type: "object",
+          required: ["id", "name", "concerns"],
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890128" },
+            name: { type: "string", example: "Émotions" },
+            concerns: {
+              type: "array",
+              items: { $ref: "#/components/schemas/ConcernCategoryConcern" }
+            }
+          }
+        },
+        ConcernCategoryConcern: {
+          type: "object",
+          required: ["id", "name", "categoryId", "specialties"],
+          properties: {
+            id: { type: "string", example: "cm12345678901234567890126" },
+            name: { type: "string", example: "Anxiété" },
+            categoryId: { type: "string", example: "cm12345678901234567890128" },
+            specialties: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Specialty" }
+            }
+          }
+        },
+        SpecialtyWriteRequest: {
+          type: "object",
+          required: ["name"],
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 80, example: "Psychologie clinique" },
+            description: { type: "string", nullable: true, maxLength: 500, example: "Accompagnement clinique." }
+          }
+        },
+        SpecialtyUpdateRequest: {
+          type: "object",
+          minProperties: 1,
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 80, example: "Psychologie clinique" },
+            description: { type: "string", nullable: true, maxLength: 500, example: "Description mise à jour." }
+          }
+        },
+        ConcernCategoryWriteRequest: {
+          type: "object",
+          required: ["name"],
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 80, example: "Émotions" }
+          }
+        },
+        ConcernCategoryUpdateRequest: {
+          type: "object",
+          required: ["name"],
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 80, example: "Vie émotionnelle" }
+          }
+        },
+        ConcernCreateRequest: {
+          type: "object",
+          required: ["name", "categoryId"],
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 80, example: "Anxiété" },
+            categoryId: { type: "string", example: "cm12345678901234567890128" },
+            specialtyIds: {
+              type: "array",
+              items: { type: "string", example: "cm12345678901234567890125" }
+            }
+          }
+        },
+        ConcernUpdateRequest: {
+          type: "object",
+          minProperties: 1,
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 80, example: "Anxiété" },
+            categoryId: { type: "string", example: "cm12345678901234567890128" },
+            specialtyIds: {
+              type: "array",
+              items: { type: "string", example: "cm12345678901234567890125" }
+            }
+          }
+        },
+        ConcernSpecialtiesRequest: {
+          type: "object",
+          required: ["specialtyIds"],
+          properties: {
+            specialtyIds: {
+              type: "array",
+              items: { type: "string", example: "cm12345678901234567890125" }
+            }
+          }
+        },
+        AgeGroupCreateRequest: {
+          type: "object",
+          required: ["name", "minAge"],
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 80, example: "Adultes" },
+            minAge: { type: "integer", minimum: 0, maximum: 120, example: 18 },
+            maxAge: { type: "integer", minimum: 0, maximum: 120, nullable: true, example: 64 }
+          }
+        },
+        AgeGroupUpdateRequest: {
+          type: "object",
+          minProperties: 1,
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 80, example: "Adultes" },
+            minAge: { type: "integer", minimum: 0, maximum: 120, example: 18 },
+            maxAge: { type: "integer", minimum: 0, maximum: 120, nullable: true, example: 64 }
           }
         },
         AgeGroup: {

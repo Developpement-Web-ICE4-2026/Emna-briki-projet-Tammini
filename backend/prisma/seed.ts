@@ -30,11 +30,21 @@ const specialtyNames = [
 ];
 
 const concernSpecialtyLinks = [
+  { concern: "Stress", specialties: ["TCC", "Psychologie clinique"] },
   { concern: "Insomnie", specialties: ["TCC"] },
+  { concern: "Difficultés de sommeil", specialties: ["TCC"] },
   { concern: "Anxiété", specialties: ["TCC", "Psychologie clinique"] },
   { concern: "Relations amoureuses", specialties: ["Thérapie de couple", "Thérapie systémique"] },
   { concern: "Relations familiales", specialties: ["Thérapie familiale", "Thérapie systémique"] },
   { concern: "Burnout", specialties: ["Psychologie du travail", "TCC"] },
+  { concern: "Stress professionnel", specialties: ["Psychologie du travail", "TCC"] },
+  { concern: "Tristesse", specialties: ["TCC", "Psychologie clinique"] },
+  { concern: "Confiance en soi", specialties: ["Psychologie clinique", "TCC"] },
+  { concern: "Estime de soi", specialties: ["Psychologie clinique", "TCC"] },
+  {
+    concern: "Stress académique",
+    specialties: ["Psychologie de l'enfant et de l'adolescent", "TCC"]
+  },
   {
     concern: "Pression des examens",
     specialties: ["Psychologie de l'enfant et de l'adolescent", "TCC"]
