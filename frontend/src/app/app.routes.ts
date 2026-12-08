@@ -4,6 +4,10 @@ import { NotFoundComponent } from './shared/components/not-found/not-found.compo
 import { ResolveFn, Routes, UrlMatcher } from '@angular/router';
 import { AuthPageComponent, AuthPageMode } from './features/auth/auth-page/auth-page.component';
 import { AdminDashboardComponent } from './features/dashboard/admin-dashboard.component';
+import { AdminLayoutComponent } from './features/dashboard/admin-layout.component';
+import { AgeGroupsPageComponent } from './features/admin/age-groups-page.component';
+import { ConcernsPageComponent } from './features/admin/concerns-page.component';
+import { SpecialtiesPageComponent } from './features/admin/specialties-page.component';
 import { PatientDashboardComponent } from './features/dashboard/patient-dashboard.component';
 import { PsychologistDashboardComponent } from './features/dashboard/psychologist-dashboard.component';
 import { authGuard } from './core/guards/auth.guard';
@@ -48,10 +52,33 @@ export const routes: Routes = [
     data: { roles: ['PSYCHOLOGIST'] },
   },
   {
-    path: 'admin/dashboard',
-    component: AdminDashboardComponent,
-    canActivate: [authGuard, roleGuard],
-    data: { roles: ['ADMIN'] },
+    path: 'admin',
+    component: AdminLayoutComponent,
+    canActivate: [authGuard],
+    canActivateChild: [roleGuard],
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'dashboard',
+        component: AdminDashboardComponent,
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'specialties',
+        component: SpecialtiesPageComponent,
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'concerns',
+        component: ConcernsPageComponent,
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'age-groups',
+        component: AgeGroupsPageComponent,
+        data: { roles: ['ADMIN'] },
+      },
+    ],
   },
   { path: 'forbidden', component: ForbiddenComponent },
   { path: '**', component: NotFoundComponent },
