@@ -217,7 +217,7 @@ async function seed(): Promise<void> {
 
     for (const name of categoryData.concerns) {
       const concern = await prisma.concern.upsert({
-        where: { categoryId_name: { categoryId: category.id, name } },
+        where: { name },
         update: {},
         create: { name, categoryId: category.id }
       });
@@ -290,6 +290,7 @@ async function seed(): Promise<void> {
         city: data.city
       },
       create: {
+        id: `seed-psychologist-${psychologistIndex + 1}`,
         firstName: data.firstName,
         lastName: data.lastName,
         email: data.email,

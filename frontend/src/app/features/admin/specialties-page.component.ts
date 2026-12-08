@@ -2,174 +2,215 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
-import { Specialty } from '../../core/models/reference-data.model';
 import { NotificationService } from '../../core/services/notification.service';
 import { SpecialtyService } from '../../core/services/specialty.service';
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
-import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
-import { SearchInputComponent } from '../../shared/components/search-input/search-input.component';
-import { apiErrorMessage } from '../../shared/utils/api-error-message';
+import { backendErrorMessage } from '../../core/utils/backend-error-message';
+import {
+  ConfirmDialogComponent,
+} from '../../shared/components/confirm-dialog.component';
+import {
+  DataTableColumn,
+  DataTableComponent,
+  DataTableRow,
+} from '../../shared/components/data-table.component';
+import { SearchInputComponent } from '../../shared/components/search-input.component';
 import { noWhitespaceValidator } from '../../shared/validators/no-whitespace.validator';
 
 @Component({
   selector: 'app-specialties-page',
-  imports: [ReactiveFormsModule, DataTableComponent, SearchInputComponent, ConfirmDialogComponent],
+  imports: [
+    ReactiveFormsModule,
+    ConfirmDialogComponent,
+    DataTableComponent,
+    SearchInputComponent,
+  ],
   template: `
-    <main class="space-y-6">
-      <section class="rounded-2xl bg-white p-5 shadow-sm md:p-7">
-        <div class="flex flex-wrap items-start justify-between gap-4">
+    <main class="rounded-2xl border border-ink/10 bg-white p-5 shadow-sm sm:p-8">
+      <header class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p class="text-sm font-semibold tracking-wide text-ink/60">Référentiel</p>
+          <h2 class="mt-1 font-serif text-3xl font-medium text-ink sm:text-4xl">Spécialités</h2>
+          <p class="mt-2 max-w-2xl text-sm leading-6 text-ink/70">
+            Gérez les spécialités proposées aux psychologues et associées aux mots-clés.
+          </p>
+        </div>
+        <button
+          class="rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-ink hover:bg-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          type="button"
+          (click)="startCreate()"
+        >
+          Ajouter une spécialité
+        </button>
+      </header>
+
+      @if (errorMessage()) {
+        <p class="mt-5 rounded-xl border border-blush bg-blush/40 px-4 py-3 text-sm text-ink" role="alert">
+          {{ errorMessage() }}
+        </p>
+      }
+
+      @if (formVisible()) {
+        <form
+          class="mt-7 space-y-5 rounded-xl bg-[#F7F2EA] p-5 sm:p-6"
+          [formGroup]="form"
+          (ngSubmit)="save()"
+        >
+          <h3 class="font-serif text-2xl font-medium text-ink">
+            {{ editingId() ? 'Modifier la spécialité' : 'Nouvelle spécialité' }}
+          </h3>
           <div>
-            <p class="text-sm font-semibold text-ink/60">Référentiels</p>
-            <h2 class="mt-1 font-serif text-3xl font-medium text-ink">Spécialités</h2>
-            <p class="mt-2 max-w-2xl text-sm leading-6 text-ink/70">
-              Gérez les domaines d'accompagnement proposés sur les profils.
+            <label class="mb-2 block text-sm font-semibold text-ink" for="specialty-name">
+              Nom
+            </label>
+            <input
+              class="w-full rounded-xl border border-ink/20 bg-white px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
+              id="specialty-name"
+              formControlName="name"
+              maxlength="80"
+              [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched"
+            />
+            @if (form.controls.name.touched && form.controls.name.hasError('required')) {
+              <p class="mt-1 text-sm text-red-800">Le nom est obligatoire.</p>
+            } @else if (form.controls.name.touched && form.controls.name.hasError('whitespace')) {
+              <p class="mt-1 text-sm text-red-800">Le nom ne peut pas contenir uniquement des espaces.</p>
+            } @else if (form.controls.name.touched && form.controls.name.hasError('minlength')) {
+              <p class="mt-1 text-sm text-red-800">Le nom doit contenir au moins 2 caractères.</p>
+            }
+          </div>
+          <div>
+            <label class="mb-2 block text-sm font-semibold text-ink" for="specialty-description">
+              Description <span class="font-normal text-ink/60">(facultative)</span>
+            </label>
+            <textarea
+              class="w-full rounded-xl border border-ink/20 bg-white px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
+              id="specialty-description"
+              rows="3"
+              maxlength="500"
+              formControlName="description"
+            ></textarea>
+            <p class="mt-1 text-right text-xs text-ink/60">
+              {{ form.controls.description.value.length }}/500
             </p>
           </div>
-          <button
-            class="rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/85"
-            type="button"
-            (click)="startCreate()"
-          >
-            Ajouter une spécialité
-          </button>
-        </div>
+          <div class="flex flex-wrap gap-3">
+            <button
+              class="rounded-xl bg-ink px-5 py-3 font-semibold text-white hover:bg-ink/85 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              type="submit"
+              [disabled]="saving()"
+            >
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+            <button
+              class="rounded-xl border border-ink/25 px-5 py-3 font-semibold text-ink hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              type="button"
+              (click)="cancelForm()"
+            >
+              Annuler
+            </button>
+          </div>
+        </form>
+      }
 
-        @if (error()) {
-          <p class="mt-5 rounded-xl border border-blush bg-blush/30 px-4 py-3 text-sm text-ink" role="alert">
-            {{ error() }}
-          </p>
-        }
-
-        <div class="my-5 max-w-sm">
+      <section class="mt-7" aria-label="Liste des spécialités">
+        <div class="mb-4 max-w-md">
           <app-search-input
-            id="specialty-search"
-            label="Rechercher une spécialité"
-            placeholder="Rechercher une spécialité…"
-            (searchChange)="load($event)"
+            placeholder="Rechercher une spécialité"
+            (searchChange)="search($event)"
           />
         </div>
-
         <app-data-table
-          [rows]="service.specialties()"
+          [rows]="tableRows()"
           [columns]="columns"
           [loading]="loading()"
-          (edit)="editRow($event)"
+          (edit)="edit($event)"
           (delete)="askDelete($event)"
         />
       </section>
-
-      @if (formOpen()) {
-        <section class="rounded-2xl border border-ink/10 bg-white p-5 shadow-sm md:p-7">
-          <div class="flex items-start justify-between gap-4">
-            <h3 class="font-serif text-2xl font-medium text-ink">
-              {{ editing() ? 'Modifier la spécialité' : 'Créer une spécialité' }}
-            </h3>
-            <button class="text-sm font-medium text-ink/70 underline" type="button" (click)="closeForm()">
-              Fermer
-            </button>
-          </div>
-          <form class="mt-5 grid gap-4 md:max-w-2xl" [formGroup]="form" (ngSubmit)="save()">
-            <div>
-              <label class="mb-1.5 block text-sm font-semibold text-ink" for="specialty-name">Nom</label>
-              <input
-                id="specialty-name"
-                class="w-full rounded-xl border border-ink/20 px-4 py-3 text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                formControlName="name"
-                maxlength="80"
-                required
-              />
-              @if (form.controls.name.touched && form.controls.name.hasError('whitespace')) {
-                <p class="mt-1 text-sm text-red-700">Le nom ne peut pas être vide.</p>
-              } @else if (form.controls.name.touched && form.controls.name.invalid) {
-                <p class="mt-1 text-sm text-red-700">Saisissez un nom de 2 à 80 caractères.</p>
-              }
-            </div>
-            <div>
-              <label class="mb-1.5 block text-sm font-semibold text-ink" for="specialty-description">
-                Description (facultative)
-              </label>
-              <textarea
-                id="specialty-description"
-                class="w-full rounded-xl border border-ink/20 px-4 py-3 text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                formControlName="description"
-                maxlength="500"
-                rows="3"
-              ></textarea>
-            </div>
-            <div class="flex gap-3">
-              <button class="rounded-xl bg-primary px-5 py-2.5 font-semibold text-white hover:bg-primary/90" type="submit">
-                {{ editing() ? 'Enregistrer' : 'Créer' }}
-              </button>
-              <button class="rounded-xl border border-ink/20 px-5 py-2.5 font-semibold text-ink" type="button" (click)="closeForm()">
-                Annuler
-              </button>
-            </div>
-          </form>
-        </section>
-      }
-
-      @if (deleteTarget(); as target) {
-        <app-confirm-dialog
-          title="Supprimer cette spécialité ?"
-          [message]="'La spécialité « ' + target.name + ' » sera supprimée si elle n’est plus utilisée.'"
-          (confirmed)="confirmDelete()"
-          (cancelled)="deleteTarget.set(null)"
-        />
-      }
     </main>
+
+    @if (deleteTarget(); as target) {
+      <app-confirm-dialog
+        title="Supprimer cette spécialité ?"
+        [message]="'La spécialité « ' + target.name + ' » sera supprimée si elle n’est plus utilisée.'"
+        (confirmed)="confirmDelete()"
+        (cancelled)="deleteTarget.set(null)"
+      />
+    }
   `,
 })
 export class SpecialtiesPageComponent {
-  readonly service = inject(SpecialtyService);
-  private readonly notifications = inject(NotificationService);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly notifications = inject(NotificationService);
+  private readonly specialtyService = inject(SpecialtyService);
+
+  readonly specialties = this.specialtyService.specialties;
+  readonly tableRows = computed<DataTableRow[]>(() =>
+    this.specialties().map((specialty) => ({
+      id: specialty.id,
+      name: specialty.name,
+      description: specialty.description,
+    })),
+  );
   readonly columns: DataTableColumn[] = [
     { key: 'name', label: 'Nom' },
     { key: 'description', label: 'Description' },
   ];
   readonly loading = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly formOpen = signal(false);
-  readonly editing = signal<Specialty | null>(null);
-  readonly deleteTarget = signal<Specialty | null>(null);
+  readonly saving = signal(false);
+  readonly formVisible = signal(false);
+  readonly editingId = signal<string | null>(null);
+  readonly deleteTarget = signal<{ id: string; name: string } | null>(null);
+  readonly errorMessage = signal('');
+  private readonly searchTerm = signal('');
+
   readonly form = this.formBuilder.nonNullable.group({
-    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80), noWhitespaceValidator]],
-    description: ['', [Validators.maxLength(500)]],
+    name: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(2),
+        Validators.maxLength(80),
+        noWhitespaceValidator,
+      ],
+    ],
+    description: ['', Validators.maxLength(500)],
   });
-  readonly formTitle = computed(() => (this.editing() ? 'Modifier' : 'Créer'));
 
   constructor() {
     this.load();
   }
 
-  load(search = ''): void {
-    this.error.set(null);
-    this.loading.set(true);
-    this.service
-      .list(search)
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({ error: (error: unknown) => this.showError(error) });
+  search(value: string): void {
+    this.searchTerm.set(value);
+    this.load();
   }
 
   startCreate(): void {
-    this.error.set(null);
-    this.editing.set(null);
+    this.errorMessage.set('');
+    this.editingId.set(null);
     this.form.reset({ name: '', description: '' });
-    this.formOpen.set(true);
+    this.formVisible.set(true);
   }
 
-  editRow(value: unknown): void {
-    const item = this.findSpecialty(value);
-    if (!item) return;
-    this.editing.set(item);
-    this.form.reset({ name: item.name, description: item.description ?? '' });
-    this.formOpen.set(true);
-    this.error.set(null);
+  edit(row: DataTableRow): void {
+    const specialty = this.specialties().find((item) => item.id === row['id']);
+    if (!specialty) {
+      return;
+    }
+
+    this.errorMessage.set('');
+    this.editingId.set(specialty.id);
+    this.form.reset({
+      name: specialty.name,
+      description: specialty.description ?? '',
+    });
+    this.formVisible.set(true);
   }
 
-  askDelete(value: unknown): void {
-    this.deleteTarget.set(this.findSpecialty(value) ?? null);
-    this.error.set(null);
+  cancelForm(): void {
+    this.formVisible.set(false);
+    this.editingId.set(null);
+    this.errorMessage.set('');
   }
 
   save(): void {
@@ -178,53 +219,72 @@ export class SpecialtiesPageComponent {
       return;
     }
 
-    const { name, description } = this.form.getRawValue();
-    const input = { name: name.trim(), description: description.trim() || null };
-    const current = this.editing();
-    const request = current
-      ? this.service.update(current.id, input)
-      : this.service.create(input);
+    const value = this.form.getRawValue();
+    const input = {
+      name: value.name.trim(),
+      description: value.description.trim() || null,
+    };
+    const id = this.editingId();
+    this.saving.set(true);
+    this.errorMessage.set('');
 
-    request.subscribe({
+    const request = id
+      ? this.specialtyService.update(id, input)
+      : this.specialtyService.create(input);
+
+    request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
-        this.notifications.show(current ? 'Spécialité mise à jour.' : 'Spécialité créée.');
-        this.closeForm();
+        this.notifications.show(id ? 'Spécialité modifiée.' : 'Spécialité créée.');
+        this.cancelForm();
         this.load();
       },
-      error: (error: unknown) => this.showError(error),
+      error: (error: HttpErrorResponse) =>
+        this.errorMessage.set(
+          backendErrorMessage(error, 'La spécialité n’a pas pu être enregistrée.'),
+        ),
     });
+  }
+
+  askDelete(row: DataTableRow): void {
+    const id = row['id'];
+    const name = row['name'];
+    if (typeof id === 'string' && typeof name === 'string') {
+      this.deleteTarget.set({ id, name });
+      this.errorMessage.set('');
+    }
   }
 
   confirmDelete(): void {
     const target = this.deleteTarget();
-    if (!target) return;
+    if (!target) {
+      return;
+    }
 
-    this.service.delete(target.id).subscribe({
+    this.specialtyService.delete(target.id).subscribe({
       next: () => {
-        this.notifications.show('Spécialité supprimée.');
         this.deleteTarget.set(null);
+        this.notifications.show('Spécialité supprimée.');
         this.load();
       },
-      error: (error: unknown) => {
+      error: (error: HttpErrorResponse) => {
         this.deleteTarget.set(null);
-        this.showError(error);
+        this.errorMessage.set(
+          backendErrorMessage(error, 'La spécialité n’a pas pu être supprimée.'),
+        );
       },
     });
   }
 
-  closeForm(): void {
-    this.formOpen.set(false);
-    this.editing.set(null);
-    this.form.reset({ name: '', description: '' });
-  }
-
-  private findSpecialty(value: unknown): Specialty | undefined {
-    if (typeof value !== 'object' || value === null || !('id' in value)) return undefined;
-    const id = (value as { id?: unknown }).id;
-    return typeof id === 'string' ? this.service.specialties().find((item) => item.id === id) : undefined;
-  }
-
-  private showError(error: unknown): void {
-    this.error.set(apiErrorMessage(error, 'Impossible de traiter la spécialité. Réessayez.'));
+  private load(): void {
+    this.loading.set(true);
+    this.specialtyService
+      .list(this.searchTerm())
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        error: (error: HttpErrorResponse) =>
+          this.errorMessage.set(
+            backendErrorMessage(error, 'Les spécialités n’ont pas pu être chargées.'),
+          ),
+      });
   }
 }

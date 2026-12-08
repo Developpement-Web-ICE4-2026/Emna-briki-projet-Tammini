@@ -1,15 +1,14 @@
 import { RequestHandler } from "express";
 import * as concernsService from "./concerns.service";
-import {
-  concernListQuerySchema,
-  createConcernSchema,
-  replaceConcernSpecialtiesSchema,
-  updateConcernSchema
-} from "./concerns.schemas";
+import { concernListQuerySchema } from "./concerns.schemas";
 
 export const list: RequestHandler = async (req, res, next) => {
   try {
-    res.json(await concernsService.listConcerns(concernListQuerySchema.parse(req.query)));
+    res.json(
+      await concernsService.listConcerns(
+        concernListQuerySchema.parse(req.query),
+      ),
+    );
   } catch (error) {
     next(error);
   }
@@ -25,9 +24,7 @@ export const getById: RequestHandler = async (req, res, next) => {
 
 export const create: RequestHandler = async (req, res, next) => {
   try {
-    res.status(201).json(
-      await concernsService.createConcern(createConcernSchema.parse(req.body))
-    );
+    res.status(201).json(await concernsService.createConcern(req.body));
   } catch (error) {
     next(error);
   }
@@ -35,12 +32,7 @@ export const create: RequestHandler = async (req, res, next) => {
 
 export const update: RequestHandler = async (req, res, next) => {
   try {
-    res.json(
-      await concernsService.updateConcern(
-        req.params.id,
-        updateConcernSchema.parse(req.body)
-      )
-    );
+    res.json(await concernsService.updateConcern(req.params.id, req.body));
   } catch (error) {
     next(error);
   }
@@ -49,10 +41,7 @@ export const update: RequestHandler = async (req, res, next) => {
 export const replaceSpecialties: RequestHandler = async (req, res, next) => {
   try {
     res.json(
-      await concernsService.replaceConcernSpecialties(
-        req.params.id,
-        replaceConcernSpecialtiesSchema.parse(req.body)
-      )
+      await concernsService.replaceConcernSpecialties(req.params.id, req.body),
     );
   } catch (error) {
     next(error);

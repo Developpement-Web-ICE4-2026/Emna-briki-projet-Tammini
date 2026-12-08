@@ -1,14 +1,11 @@
 import { RequestHandler } from "express";
 import * as specialtiesService from "./specialties.service";
-import {
-  createSpecialtySchema,
-  specialtyListQuerySchema,
-  updateSpecialtySchema
-} from "./specialties.schemas";
+import { specialtyListQuerySchema } from "./specialties.schemas";
 
 export const list: RequestHandler = async (req, res, next) => {
   try {
-    res.json(await specialtiesService.listSpecialties(specialtyListQuerySchema.parse(req.query)));
+    const { search } = specialtyListQuerySchema.parse(req.query);
+    res.json(await specialtiesService.listSpecialties(search));
   } catch (error) {
     next(error);
   }
@@ -24,7 +21,7 @@ export const getById: RequestHandler = async (req, res, next) => {
 
 export const create: RequestHandler = async (req, res, next) => {
   try {
-    res.status(201).json(await specialtiesService.createSpecialty(createSpecialtySchema.parse(req.body)));
+    res.status(201).json(await specialtiesService.createSpecialty(req.body));
   } catch (error) {
     next(error);
   }
@@ -32,12 +29,7 @@ export const create: RequestHandler = async (req, res, next) => {
 
 export const update: RequestHandler = async (req, res, next) => {
   try {
-    res.json(
-      await specialtiesService.updateSpecialty(
-        req.params.id,
-        updateSpecialtySchema.parse(req.body)
-      )
-    );
+    res.json(await specialtiesService.updateSpecialty(req.params.id, req.body));
   } catch (error) {
     next(error);
   }

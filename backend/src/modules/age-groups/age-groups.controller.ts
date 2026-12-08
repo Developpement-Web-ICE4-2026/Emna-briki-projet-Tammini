@@ -1,14 +1,11 @@
 import { RequestHandler } from "express";
 import * as ageGroupsService from "./age-groups.service";
-import {
-  ageGroupListQuerySchema,
-  createAgeGroupSchema,
-  updateAgeGroupSchema
-} from "./age-groups.schemas";
+import { ageGroupListQuerySchema } from "./age-groups.schemas";
 
 export const list: RequestHandler = async (req, res, next) => {
   try {
-    res.json(await ageGroupsService.listAgeGroups(ageGroupListQuerySchema.parse(req.query)));
+    const { search } = ageGroupListQuerySchema.parse(req.query);
+    res.json(await ageGroupsService.listAgeGroups(search));
   } catch (error) {
     next(error);
   }
@@ -24,9 +21,7 @@ export const getById: RequestHandler = async (req, res, next) => {
 
 export const create: RequestHandler = async (req, res, next) => {
   try {
-    res.status(201).json(
-      await ageGroupsService.createAgeGroup(createAgeGroupSchema.parse(req.body))
-    );
+    res.status(201).json(await ageGroupsService.createAgeGroup(req.body));
   } catch (error) {
     next(error);
   }
@@ -34,12 +29,7 @@ export const create: RequestHandler = async (req, res, next) => {
 
 export const update: RequestHandler = async (req, res, next) => {
   try {
-    res.json(
-      await ageGroupsService.updateAgeGroup(
-        req.params.id,
-        updateAgeGroupSchema.parse(req.body)
-      )
-    );
+    res.json(await ageGroupsService.updateAgeGroup(req.params.id, req.body));
   } catch (error) {
     next(error);
   }

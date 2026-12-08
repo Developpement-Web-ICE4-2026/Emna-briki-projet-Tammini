@@ -2,21 +2,30 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { ageRangeValidator } from './age-range.validator';
 
 describe('ageRangeValidator', () => {
-  const createGroup = (minAge: number | null, maxAge: number | null) =>
-    new FormGroup(
-      {
-        minAge: new FormControl(minAge),
-        maxAge: new FormControl(maxAge),
-      },
-      { validators: ageRangeValidator },
-    );
+  it('accepts a range where the minimum is less than the maximum', () => {
+    const form = new FormGroup({
+      minAge: new FormControl(12),
+      maxAge: new FormControl(18),
+    });
 
-  it('rejects a minimum age greater than the maximum', () => {
-    expect(createGroup(18, 12).errors).toEqual({ ageRange: true });
+    expect(ageRangeValidator(form)).toBeNull();
   });
 
-  it('accepts equal bounds and a nullable maximum', () => {
-    expect(createGroup(18, 18).errors).toBeNull();
-    expect(createGroup(65, null).errors).toBeNull();
+  it('accepts an open-ended range with no maximum age', () => {
+    const form = new FormGroup({
+      minAge: new FormControl(65),
+      maxAge: new FormControl(null),
+    });
+
+    expect(ageRangeValidator(form)).toBeNull();
+  });
+
+  it('rejects a minimum age greater than the maximum age', () => {
+    const form = new FormGroup({
+      minAge: new FormControl(20),
+      maxAge: new FormControl(10),
+    });
+
+    expect(ageRangeValidator(form)).toEqual({ ageRange: true });
   });
 });

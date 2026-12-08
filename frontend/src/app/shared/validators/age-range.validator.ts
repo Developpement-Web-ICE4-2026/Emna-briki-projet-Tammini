@@ -6,13 +6,9 @@ export const ageRangeValidator: ValidatorFn = (
   const minAge = control.get('minAge')?.value;
   const maxAge = control.get('maxAge')?.value;
 
-  if (maxAge === null || maxAge === undefined || maxAge === '') {
+  if (minAge === null || minAge === '' || maxAge === null || maxAge === '') {
     return null;
   }
 
-  const minimum = Number(minAge);
-  const maximum = Number(maxAge);
-  return Number.isFinite(minimum) && Number.isFinite(maximum) && minimum > maximum
-    ? { ageRange: true }
-    : null;
+  return Number(minAge) <= Number(maxAge) ? null : { ageRange: true };
 };

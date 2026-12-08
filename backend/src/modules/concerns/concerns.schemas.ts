@@ -1,37 +1,38 @@
 import { z } from "zod";
+import { hasChanges, searchQuerySchema } from "../common.schemas";
 
-const nameSchema = z.string().trim().min(2).max(80);
-const uniqueCuidArray = z
-  .array(z.string().cuid())
-  .refine((ids) => new Set(ids).size === ids.length, {
-    message: "Les identifiants ne doivent pas être dupliqués."
-  });
+const nameSchema = z.string().trim().min(1, "Le nom est obligatoire.");
 
-export const concernIdParamsSchema = z.object({ id: z.string().cuid() });
+const specialtyIdsSchema = z
+  .array(
+    z.string().cuid("Chaque spécialité doit avoir un identifiant CUID valide."),
+  )
+  .refine(
+    (ids) => new Set(ids).size === ids.length,
+    "Les spécialités ne peuvent pas être répétées.",
+  );
 
-export const concernListQuerySchema = z.object({
-  search: z.string().trim().optional(),
-  categoryId: z.string().cuid().optional()
+export const concernListQuerySchema = searchQuerySchema.extend({
+  categoryId: z
+    .string()
+    .cuid("La catégorie doit avoir un identifiant CUID valide.")
+    .optional(),
 });
 
 export const createConcernSchema = z.object({
   name: nameSchema,
-  categoryId: z.string().cuid(),
-  specialtyIds: uniqueCuidArray.optional()
+  categoryId: z
+    .string()
+    .cuid("La catégorie doit avoir un identifiant CUID valide."),
+  specialtyIds: specialtyIdsSchema.optional(),
 });
 
-export const updateConcernSchema = z
-  .object({
-    name: nameSchema.optional(),
-    categoryId: z.string().cuid().optional(),
-    specialtyIds: uniqueCuidArray.optional()
-  })
-  .refine((value) => Object.keys(value).length > 0, {
-    message: "Au moins un champ doit être renseigné."
-  });
+export const updateConcernSchema = createConcernSchema
+  .partial()
+  .refine(hasChanges, "Au moins un champ doit être fourni.");
 
 export const replaceConcernSpecialtiesSchema = z.object({
-  specialtyIds: uniqueCuidArray
+  specialtyIds: specialtyIdsSchema,
 });
 
 export type ConcernListQuery = z.infer<typeof concernListQuerySchema>;

@@ -4,19 +4,18 @@ import { authenticate, authorize } from "../../middlewares/auth.middleware";
 import {
   validate,
   validateParams,
-  validateQuery
+  validateQuery,
 } from "../../middlewares/validate.middleware";
+import { idParamsSchema } from "../common.schemas";
 import * as controller from "./concerns.controller";
 import {
-  concernIdParamsSchema,
   concernListQuerySchema,
   createConcernSchema,
   replaceConcernSpecialtiesSchema,
-  updateConcernSchema
+  updateConcernSchema,
 } from "./concerns.schemas";
 
 const router = Router();
-const adminOnly = [authenticate, authorize(Role.ADMIN)];
 
 /**
  * @openapi
@@ -24,32 +23,41 @@ const adminOnly = [authenticate, authorize(Role.ADMIN)];
  *   get:
  *     tags: [Mots-clés]
  *     summary: Lister les mots-clés
- *     description: Liste publique triée par nom; chaque mot-clé inclut sa catégorie et ses spécialités.
+ *     description: Renvoie les mots-clés triés par nom, avec leur catégorie et leurs spécialités associées.
  *     parameters:
  *       - in: query
  *         name: search
- *         schema: { type: string, example: anxiété }
- *         description: Recherche insensible à la casse dans le nom.
+ *         description: Texte recherché dans le nom.
+ *         schema:
+ *           type: string
+ *         example: anxiété
  *       - in: query
  *         name: categoryId
- *         schema: { type: string, example: cm12345678901234567890128 }
- *         description: Filtre par identifiant CUID de catégorie.
+ *         description: Filtrer par identifiant CUID de catégorie.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     responses:
  *       200:
- *         description: Liste des mots-clés.
+ *         description: Liste des mots-clés avec catégorie et spécialités.
  *         content:
  *           application/json:
- *             schema: { type: array, items: { $ref: '#/components/schemas/Concern' } }
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Concern'
  *       400:
- *         description: Paramètres invalides.
+ *         description: Paramètre de recherche ou identifiant de catégorie invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get("/", validateQuery(concernListQuerySchema), controller.list);
 
@@ -59,35 +67,42 @@ router.get("/", validateQuery(concernListQuerySchema), controller.list);
  *   get:
  *     tags: [Mots-clés]
  *     summary: Consulter un mot-clé
- *     description: Retourne le mot-clé avec sa catégorie et ses spécialités associées.
+ *     description: Renvoie un mot-clé avec sa catégorie et ses spécialités associées.
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890126 }
+ *         description: Identifiant CUID du mot-clé.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     responses:
  *       200:
  *         description: Mot-clé trouvé.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/Concern' }
+ *             schema:
+ *               $ref: '#/components/schemas/Concern'
  *       400:
- *         description: Identifiant CUID invalide.
+ *         description: Identifiant invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Mot-clé introuvable.
+ *         description: Mot-clé inconnu.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get("/:id", validateParams(concernIdParamsSchema), controller.getById);
+router.get("/:id", validateParams(idParamsSchema), controller.getById);
 
 /**
  * @openapi
@@ -95,55 +110,64 @@ router.get("/:id", validateParams(concernIdParamsSchema), controller.getById);
  *   post:
  *     tags: [Mots-clés]
  *     summary: Créer un mot-clé
- *     description: Réservé aux administrateurs. Les spécialités facultatives sont associées dans la même transaction.
- *     security: [{ bearerAuth: [] }]
+ *     description: Crée un mot-clé et ses associations de spécialités facultatives. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/ConcernCreateRequest' }
+ *           schema:
+ *             $ref: '#/components/schemas/ConcernInput'
  *           example:
  *             name: Anxiété
- *             categoryId: cm12345678901234567890128
- *             specialtyIds: [cm12345678901234567890125]
+ *             categoryId: clx8k2j0a0000abcd1234efgh
+ *             specialtyIds: [clx8k2j0a0000abcd1234efgh]
  *     responses:
  *       201:
- *         description: Mot-clé créé.
+ *         description: Mot-clé créé avec sa catégorie et ses spécialités.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/Concern' }
+ *             schema:
+ *               $ref: '#/components/schemas/Concern'
  *       400:
- *         description: Données ou identifiants invalides.
+ *         description: Données invalides ou catégorie/spécialité inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
- *       404:
- *         description: Catégorie ou spécialité introuvable.
- *         content:
- *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
- *         description: Nom déjà utilisé dans cette catégorie.
+ *         description: Un mot-clé porte déjà ce nom.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post("/", ...adminOnly, validate(createConcernSchema), controller.create);
+router.post(
+  "/",
+  authenticate,
+  authorize(Role.ADMIN),
+  validate(createConcernSchema),
+  controller.create,
+);
 
 /**
  * @openapi
@@ -151,62 +175,78 @@ router.post("/", ...adminOnly, validate(createConcernSchema), controller.create)
  *   put:
  *     tags: [Mots-clés]
  *     summary: Modifier un mot-clé
- *     description: Réservé aux administrateurs. Les spécialités fournies remplacent les liens existants.
- *     security: [{ bearerAuth: [] }]
+ *     description: Modifie les champs et, si fourni, remplace les spécialités associées. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890126 }
+ *         description: Identifiant CUID du mot-clé.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/ConcernUpdateRequest' }
- *           example: { name: Anxiété, categoryId: cm12345678901234567890128 }
+ *           schema:
+ *             $ref: '#/components/schemas/ConcernUpdateInput'
+ *           example:
+ *             name: Anxiété
+ *             categoryId: clx8k2j0a0000abcd1234efgh
+ *             specialtyIds: [clx8k2j0a0000abcd1234efgh]
  *     responses:
  *       200:
- *         description: Mot-clé mis à jour.
+ *         description: Mot-clé modifié.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/Concern' }
+ *             schema:
+ *               $ref: '#/components/schemas/Concern'
  *       400:
- *         description: Identifiant ou données invalides.
+ *         description: Identifiant ou données invalides, catégorie ou spécialité inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Mot-clé, catégorie ou spécialité introuvable.
+ *         description: Mot-clé inconnu.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
- *         description: Nom déjà utilisé dans cette catégorie.
+ *         description: Un mot-clé porte déjà ce nom.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.put(
   "/:id",
-  ...adminOnly,
-  validateParams(concernIdParamsSchema),
+  authenticate,
+  authorize(Role.ADMIN),
+  validateParams(idParamsSchema),
   validate(updateConcernSchema),
-  controller.update
+  controller.update,
 );
 
 /**
@@ -215,62 +255,76 @@ router.put(
  *   put:
  *     tags: [Mots-clés]
  *     summary: Remplacer les spécialités d'un mot-clé
- *     description: Remplace les associations dans une transaction. Réservé aux administrateurs.
- *     security: [{ bearerAuth: [] }]
+ *     description: Remplace toutes les associations par la liste fournie, y compris par une liste vide. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890126 }
+ *         description: Identifiant CUID du mot-clé.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/ConcernSpecialtiesRequest' }
- *           example: { specialtyIds: [cm12345678901234567890125] }
+ *           schema:
+ *             $ref: '#/components/schemas/ConcernSpecialtiesInput'
+ *           example:
+ *             specialtyIds: [clx8k2j0a0000abcd1234efgh]
  *     responses:
  *       200:
- *         description: Mot-clé et nouveaux liens retournés.
+ *         description: Associations remplacées.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/Concern' }
+ *             schema:
+ *               $ref: '#/components/schemas/Concern'
  *       400:
- *         description: Identifiant ou données invalides.
+ *         description: Identifiant invalide ou spécialité inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Mot-clé ou spécialité introuvable.
+ *         description: Mot-clé inconnu.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
- *         description: Association en conflit.
+ *         description: Une association est entrée en conflit.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.put(
   "/:id/specialties",
-  ...adminOnly,
-  validateParams(concernIdParamsSchema),
+  authenticate,
+  authorize(Role.ADMIN),
+  validateParams(idParamsSchema),
   validate(replaceConcernSpecialtiesSchema),
-  controller.replaceSpecialties
+  controller.replaceSpecialties,
 );
 
 /**
@@ -279,47 +333,63 @@ router.put(
  *   delete:
  *     tags: [Mots-clés]
  *     summary: Supprimer un mot-clé
- *     description: Réservé aux administrateurs; un mot-clé encore utilisé ne peut pas être supprimé.
- *     security: [{ bearerAuth: [] }]
+ *     description: Supprime un mot-clé non utilisé par des profils, des spécialités ou des questionnaires. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890126 }
+ *         description: Identifiant CUID du mot-clé.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     responses:
  *       204:
- *         description: Mot-clé supprimé.
+ *         description: Mot-clé supprimé sans contenu de réponse.
  *       400:
- *         description: Identifiant CUID invalide.
+ *         description: Identifiant invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Mot-clé introuvable.
+ *         description: Mot-clé inconnu.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
- *         description: Mot-clé encore utilisé.
+ *         description: Le mot-clé est encore utilisé.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.delete("/:id", ...adminOnly, validateParams(concernIdParamsSchema), controller.remove);
+router.delete(
+  "/:id",
+  authenticate,
+  authorize(Role.ADMIN),
+  validateParams(idParamsSchema),
+  controller.remove,
+);
 
 export default router;

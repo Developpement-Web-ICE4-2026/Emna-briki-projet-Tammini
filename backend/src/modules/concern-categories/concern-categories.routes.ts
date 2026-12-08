@@ -4,49 +4,55 @@ import { authenticate, authorize } from "../../middlewares/auth.middleware";
 import {
   validate,
   validateParams,
-  validateQuery
+  validateQuery,
 } from "../../middlewares/validate.middleware";
+import { idParamsSchema } from "../common.schemas";
 import * as controller from "./concern-categories.controller";
 import {
-  concernCategoryIdParamsSchema,
-  concernCategoryListQuerySchema,
-  createConcernCategorySchema,
-  updateConcernCategorySchema
+  categoryListQuerySchema,
+  createCategorySchema,
+  updateCategorySchema,
 } from "./concern-categories.schemas";
 
 const router = Router();
-const adminOnly = [authenticate, authorize(Role.ADMIN)];
 
 /**
  * @openapi
  * /concern-categories:
  *   get:
  *     tags: [Catégories]
- *     summary: Lister les catégories de mots-clés
- *     description: Liste publique triée par nom; recherche facultative insensible à la casse.
+ *     summary: Lister les catégories de difficultés
+ *     description: Renvoie les catégories triées par nom, avec une recherche facultative.
  *     parameters:
  *       - in: query
  *         name: search
- *         schema: { type: string, example: Émotions }
- *         description: Recherche dans le nom.
+ *         description: Texte recherché dans le nom.
+ *         schema:
+ *           type: string
+ *         example: émotions
  *     responses:
  *       200:
  *         description: Liste des catégories.
  *         content:
  *           application/json:
- *             schema: { type: array, items: { $ref: '#/components/schemas/ConcernCategory' } }
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/ConcernCategory'
  *       400:
- *         description: Paramètres invalides.
+ *         description: Paramètre de recherche invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get("/", validateQuery(concernCategoryListQuerySchema), controller.list);
+router.get("/", validateQuery(categoryListQuerySchema), controller.list);
 
 /**
  * @openapi
@@ -54,35 +60,42 @@ router.get("/", validateQuery(concernCategoryListQuerySchema), controller.list);
  *   get:
  *     tags: [Catégories]
  *     summary: Consulter une catégorie et ses mots-clés
- *     description: Retourne la catégorie avec ses mots-clés et les spécialités associées.
+ *     description: Renvoie la catégorie avec ses mots-clés triés par nom.
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890128 }
+ *         description: Identifiant CUID de la catégorie.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     responses:
  *       200:
- *         description: Catégorie avec ses mots-clés.
+ *         description: Catégorie trouvée avec ses mots-clés.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ConcernCategoryWithConcerns' }
+ *             schema:
+ *               $ref: '#/components/schemas/ConcernCategory'
  *       400:
- *         description: Identifiant CUID invalide.
+ *         description: Identifiant invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Catégorie introuvable.
+ *         description: Catégorie inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get("/:id", validateParams(concernCategoryIdParamsSchema), controller.getById);
+router.get("/:id", validateParams(idParamsSchema), controller.getById);
 
 /**
  * @openapi
@@ -90,47 +103,62 @@ router.get("/:id", validateParams(concernCategoryIdParamsSchema), controller.get
  *   post:
  *     tags: [Catégories]
  *     summary: Créer une catégorie
- *     description: Réservé aux administrateurs.
- *     security: [{ bearerAuth: [] }]
+ *     description: Crée une catégorie de difficultés. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/ConcernCategoryWriteRequest' }
- *           example: { name: Émotions }
+ *           schema:
+ *             $ref: '#/components/schemas/ConcernCategoryInput'
+ *           example:
+ *             name: Émotions
  *     responses:
  *       201:
  *         description: Catégorie créée.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ConcernCategory' }
+ *             schema:
+ *               $ref: '#/components/schemas/ConcernCategory'
  *       400:
  *         description: Données invalides.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
  *         description: Une catégorie porte déjà ce nom.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post("/", ...adminOnly, validate(createConcernCategorySchema), controller.create);
+router.post(
+  "/",
+  authenticate,
+  authorize(Role.ADMIN),
+  validate(createCategorySchema),
+  controller.create,
+);
 
 /**
  * @openapi
@@ -138,62 +166,76 @@ router.post("/", ...adminOnly, validate(createConcernCategorySchema), controller
  *   put:
  *     tags: [Catégories]
  *     summary: Modifier une catégorie
- *     description: Réservé aux administrateurs.
- *     security: [{ bearerAuth: [] }]
+ *     description: Modifie le nom d'une catégorie. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890128 }
+ *         description: Identifiant CUID de la catégorie.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/ConcernCategoryUpdateRequest' }
- *           example: { name: Vie émotionnelle }
+ *           schema:
+ *             $ref: '#/components/schemas/ConcernCategoryUpdateInput'
+ *           example:
+ *             name: Émotions et humeur
  *     responses:
  *       200:
- *         description: Catégorie mise à jour.
+ *         description: Catégorie modifiée.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ConcernCategory' }
+ *             schema:
+ *               $ref: '#/components/schemas/ConcernCategory'
  *       400:
  *         description: Identifiant ou données invalides.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Catégorie introuvable.
+ *         description: Catégorie inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
- *         description: Nom déjà utilisé ou catégorie encore utilisée.
+ *         description: Une catégorie porte déjà ce nom.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.put(
   "/:id",
-  ...adminOnly,
-  validateParams(concernCategoryIdParamsSchema),
-  validate(updateConcernCategorySchema),
-  controller.update
+  authenticate,
+  authorize(Role.ADMIN),
+  validateParams(idParamsSchema),
+  validate(updateCategorySchema),
+  controller.update,
 );
 
 /**
@@ -202,47 +244,63 @@ router.put(
  *   delete:
  *     tags: [Catégories]
  *     summary: Supprimer une catégorie
- *     description: Réservé aux administrateurs; une catégorie contenant des mots-clés ne peut pas être supprimée.
- *     security: [{ bearerAuth: [] }]
+ *     description: Supprime une catégorie vide. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890128 }
+ *         description: Identifiant CUID de la catégorie.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     responses:
  *       204:
- *         description: Catégorie supprimée.
+ *         description: Catégorie supprimée sans contenu de réponse.
  *       400:
- *         description: Identifiant CUID invalide.
+ *         description: Identifiant invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Catégorie introuvable.
+ *         description: Catégorie inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
- *         description: Catégorie contenant encore des mots-clés.
+ *         description: La catégorie contient encore des mots-clés.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.delete("/:id", ...adminOnly, validateParams(concernCategoryIdParamsSchema), controller.remove);
+router.delete(
+  "/:id",
+  authenticate,
+  authorize(Role.ADMIN),
+  validateParams(idParamsSchema),
+  controller.remove,
+);
 
 export default router;
