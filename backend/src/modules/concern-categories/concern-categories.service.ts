@@ -1,94 +1,64 @@
-import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../utils/app-error";
-import { rethrowReferenceDataError } from "../../utils/reference-data-errors";
 import {
-  ConcernCategoryListQuery,
-  CreateConcernCategoryInput,
-  UpdateConcernCategoryInput
+  CreateCategoryInput,
+  UpdateCategoryInput,
 } from "./concern-categories.schemas";
 
-const duplicateMessage = "Une catégorie porte déjà ce nom.";
-const usedMessage = "Cette catégorie contient encore des mots-clés.";
-
-export function listConcernCategories(query: ConcernCategoryListQuery) {
+export function listCategories(search?: string) {
   return prisma.concernCategory.findMany({
-    where: query.search
-      ? { name: { contains: query.search, mode: "insensitive" } }
+    where: search
+      ? { name: { contains: search, mode: "insensitive" } }
       : undefined,
-    orderBy: { name: "asc" }
+    orderBy: { name: "asc" },
   });
 }
 
-export async function getConcernCategory(id: string) {
+export async function getCategory(id: string) {
   const category = await prisma.concernCategory.findUnique({
     where: { id },
-    select: {
-      id: true,
-      name: true,
-      concerns: {
-        orderBy: { name: "asc" },
-        select: {
-          id: true,
-          name: true,
-          categoryId: true,
-          specialties: {
-            select: {
-              specialty: { select: { id: true, name: true, description: true } }
-            }
-          }
-        }
-      }
-    }
+    include: { concerns: { orderBy: { name: "asc" } } },
   });
 
   if (!category) {
     throw new AppError(404, "Catégorie introuvable.");
   }
 
-  return {
-    ...category,
-    concerns: category.concerns.map((concern) => ({
-      ...concern,
-      specialties: concern.specialties.map(({ specialty }) => specialty)
-    }))
-  };
+  return category;
 }
 
-export async function createConcernCategory(input: CreateConcernCategoryInput) {
-  try {
-    return await prisma.concernCategory.create({ data: input });
-  } catch (error) {
-    rethrowReferenceDataError(error, duplicateMessage, usedMessage);
-  }
+export function createCategory(input: CreateCategoryInput) {
+  return prisma.concernCategory.create({ data: input });
 }
 
-export async function updateConcernCategory(id: string, input: UpdateConcernCategoryInput) {
-  try {
-    return await prisma.concernCategory.update({ where: { id }, data: input });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
-      throw new AppError(404, "Catégorie introuvable.");
-    }
-    rethrowReferenceDataError(error, duplicateMessage, usedMessage);
-  }
+export async function updateCategory(id: string, input: UpdateCategoryInput) {
+  await getCategoryForUpdate(id);
+  return prisma.concernCategory.update({ where: { id }, data: input });
 }
 
-export async function deleteConcernCategory(id: string): Promise<void> {
-  await prisma.$transaction(async (transaction) => {
-    const category = await transaction.concernCategory.findUnique({
-      where: { id },
-      select: { id: true }
-    });
-    if (!category) {
-      throw new AppError(404, "Catégorie introuvable.");
-    }
-
-    const concernCount = await transaction.concern.count({ where: { categoryId: id } });
-    if (concernCount > 0) {
-      throw new AppError(409, usedMessage);
-    }
-
-    await transaction.concernCategory.delete({ where: { id } });
+async function getCategoryForUpdate(id: string): Promise<void> {
+  const category = await prisma.concernCategory.findUnique({
+    where: { id },
+    select: { id: true },
   });
+  if (!category) {
+    throw new AppError(404, "Catégorie introuvable.");
+  }
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  const category = await prisma.concernCategory.findUnique({
+    where: { id },
+    select: { id: true, _count: { select: { concerns: true } } },
+  });
+
+  if (!category) {
+    throw new AppError(404, "Catégorie introuvable.");
+  }
+
+  if (category._count.concerns > 0) {
+    throw new AppError(409, "Cette catégorie contient encore des mots-clés.");
+  }
+
+  await prisma.concernCategory.delete({ where: { id } });
 }

@@ -4,6 +4,10 @@ import { NotFoundComponent } from './shared/components/not-found/not-found.compo
 import { ResolveFn, Routes, UrlMatcher } from '@angular/router';
 import { AuthPageComponent, AuthPageMode } from './features/auth/auth-page/auth-page.component';
 import { AdminDashboardComponent } from './features/dashboard/admin-dashboard.component';
+import { AdminLayoutComponent } from './features/dashboard/admin-layout.component';
+import { AgeGroupsPageComponent } from './features/admin/age-groups-page.component';
+import { ConcernsPageComponent } from './features/admin/concerns-page.component';
+import { SpecialtiesPageComponent } from './features/admin/specialties-page.component';
 import { PatientDashboardComponent } from './features/dashboard/patient-dashboard.component';
 import { PsychologistDashboardComponent } from './features/dashboard/psychologist-dashboard.component';
 import { authGuard } from './core/guards/auth.guard';
@@ -11,10 +15,6 @@ import { roleGuard } from './core/guards/role.guard';
 import { ForbiddenComponent } from './shared/components/forbidden/forbidden.component';
 import { PsychologistProfilePageComponent } from './features/psychologists/psychologist-profile-page.component';
 import { PsychologistsPageComponent } from './features/psychologists/psychologists-page.component';
-import { AdminLayoutComponent } from './features/admin/admin-layout.component';
-import { SpecialtiesPageComponent } from './features/admin/specialties-page.component';
-import { ConcernsPageComponent } from './features/admin/concerns-page.component';
-import { AgeGroupsPageComponent } from './features/admin/age-groups-page.component';
 
 const authPageMatcher: UrlMatcher = (segments) => {
   const isAuthPath =
@@ -57,14 +57,30 @@ export const routes: Routes = [
   {
     path: 'admin',
     component: AdminLayoutComponent,
-    canActivate: [authGuard, roleGuard],
-    data: { roles: ['ADMIN'] },
+    canActivate: [authGuard],
+    canActivateChild: [roleGuard],
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-      { path: 'dashboard', component: AdminDashboardComponent },
-      { path: 'specialties', component: SpecialtiesPageComponent },
-      { path: 'concerns', component: ConcernsPageComponent },
-      { path: 'age-groups', component: AgeGroupsPageComponent },
+      {
+        path: 'dashboard',
+        component: AdminDashboardComponent,
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'specialties',
+        component: SpecialtiesPageComponent,
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'concerns',
+        component: ConcernsPageComponent,
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'age-groups',
+        component: AgeGroupsPageComponent,
+        data: { roles: ['ADMIN'] },
+      },
     ],
   },
   { path: 'forbidden', component: ForbiddenComponent },

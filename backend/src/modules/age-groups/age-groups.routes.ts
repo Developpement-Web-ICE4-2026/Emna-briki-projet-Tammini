@@ -4,18 +4,17 @@ import { authenticate, authorize } from "../../middlewares/auth.middleware";
 import {
   validate,
   validateParams,
-  validateQuery
+  validateQuery,
 } from "../../middlewares/validate.middleware";
+import { idParamsSchema } from "../common.schemas";
 import * as controller from "./age-groups.controller";
 import {
-  ageGroupIdParamsSchema,
   ageGroupListQuerySchema,
   createAgeGroupSchema,
-  updateAgeGroupSchema
+  updateAgeGroupSchema,
 } from "./age-groups.schemas";
 
 const router = Router();
-const adminOnly = [authenticate, authorize(Role.ADMIN)];
 
 /**
  * @openapi
@@ -23,28 +22,35 @@ const adminOnly = [authenticate, authorize(Role.ADMIN)];
  *   get:
  *     tags: [Tranches d'âge]
  *     summary: Lister les tranches d'âge
- *     description: Liste publique triée par nom; recherche facultative insensible à la casse.
+ *     description: Renvoie les tranches d'âge triées par nom, avec une recherche facultative.
  *     parameters:
  *       - in: query
  *         name: search
- *         schema: { type: string, example: adultes }
- *         description: Recherche dans le nom.
+ *         description: Texte recherché dans le nom.
+ *         schema:
+ *           type: string
+ *         example: enfants
  *     responses:
  *       200:
  *         description: Liste des tranches d'âge.
  *         content:
  *           application/json:
- *             schema: { type: array, items: { $ref: '#/components/schemas/AgeGroup' } }
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/AgeGroup'
  *       400:
- *         description: Paramètres invalides.
+ *         description: Paramètre de recherche invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get("/", validateQuery(ageGroupListQuerySchema), controller.list);
 
@@ -54,35 +60,42 @@ router.get("/", validateQuery(ageGroupListQuerySchema), controller.list);
  *   get:
  *     tags: [Tranches d'âge]
  *     summary: Consulter une tranche d'âge
- *     description: Retourne une tranche d'âge par son identifiant CUID.
+ *     description: Renvoie une tranche d'âge à partir de son identifiant CUID.
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890127 }
+ *         description: Identifiant CUID de la tranche d'âge.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     responses:
  *       200:
  *         description: Tranche d'âge trouvée.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/AgeGroup' }
+ *             schema:
+ *               $ref: '#/components/schemas/AgeGroup'
  *       400:
- *         description: Identifiant CUID invalide.
+ *         description: Identifiant invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Tranche d'âge introuvable.
+ *         description: Tranche d'âge inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get("/:id", validateParams(ageGroupIdParamsSchema), controller.getById);
+router.get("/:id", validateParams(idParamsSchema), controller.getById);
 
 /**
  * @openapi
@@ -90,47 +103,64 @@ router.get("/:id", validateParams(ageGroupIdParamsSchema), controller.getById);
  *   post:
  *     tags: [Tranches d'âge]
  *     summary: Créer une tranche d'âge
- *     description: Réservé aux administrateurs. minAge et maxAge sont compris entre 0 et 120; maxAge peut être nul.
- *     security: [{ bearerAuth: [] }]
+ *     description: Crée une tranche d'âge dont les bornes sont comprises entre 0 et 120 ans. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/AgeGroupCreateRequest' }
- *           example: { name: Adultes, minAge: 18, maxAge: 64 }
+ *           schema:
+ *             $ref: '#/components/schemas/AgeGroupInput'
+ *           example:
+ *             name: Adolescents
+ *             minAge: 13
+ *             maxAge: 17
  *     responses:
  *       201:
  *         description: Tranche d'âge créée.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/AgeGroup' }
+ *             schema:
+ *               $ref: '#/components/schemas/AgeGroup'
  *       400:
- *         description: Données invalides ou intervalle incohérent.
+ *         description: Données invalides ou bornes d'âge incohérentes.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
  *         description: Une tranche d'âge porte déjà ce nom.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post("/", ...adminOnly, validate(createAgeGroupSchema), controller.create);
+router.post(
+  "/",
+  authenticate,
+  authorize(Role.ADMIN),
+  validate(createAgeGroupSchema),
+  controller.create,
+);
 
 /**
  * @openapi
@@ -138,62 +168,77 @@ router.post("/", ...adminOnly, validate(createAgeGroupSchema), controller.create
  *   put:
  *     tags: [Tranches d'âge]
  *     summary: Modifier une tranche d'âge
- *     description: Réservé aux administrateurs. La plage résultante reste comprise entre 0 et 120.
- *     security: [{ bearerAuth: [] }]
+ *     description: Modifie les champs fournis et valide la cohérence des bornes. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890127 }
+ *         description: Identifiant CUID de la tranche d'âge.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/AgeGroupUpdateRequest' }
- *           example: { minAge: 18, maxAge: 64 }
+ *           schema:
+ *             $ref: '#/components/schemas/AgeGroupUpdateInput'
+ *           example:
+ *             minAge: 15
+ *             maxAge: 19
  *     responses:
  *       200:
- *         description: Tranche d'âge mise à jour.
+ *         description: Tranche d'âge modifiée.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/AgeGroup' }
+ *             schema:
+ *               $ref: '#/components/schemas/AgeGroup'
  *       400:
- *         description: Identifiant, données ou intervalle invalide.
+ *         description: Identifiant ou données invalides, bornes incohérentes.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Tranche d'âge introuvable.
+ *         description: Tranche d'âge inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
- *         description: Nom déjà utilisé ou tranche encore utilisée.
+ *         description: Une tranche d'âge porte déjà ce nom.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.put(
   "/:id",
-  ...adminOnly,
-  validateParams(ageGroupIdParamsSchema),
+  authenticate,
+  authorize(Role.ADMIN),
+  validateParams(idParamsSchema),
   validate(updateAgeGroupSchema),
-  controller.update
+  controller.update,
 );
 
 /**
@@ -202,47 +247,63 @@ router.put(
  *   delete:
  *     tags: [Tranches d'âge]
  *     summary: Supprimer une tranche d'âge
- *     description: Réservé aux administrateurs; une tranche encore utilisée ne peut pas être supprimée.
- *     security: [{ bearerAuth: [] }]
+ *     description: Supprime une tranche d'âge non attribuée à des psychologues. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890127 }
+ *         description: Identifiant CUID de la tranche d'âge.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     responses:
  *       204:
- *         description: Tranche d'âge supprimée.
+ *         description: Tranche d'âge supprimée sans contenu de réponse.
  *       400:
- *         description: Identifiant CUID invalide.
+ *         description: Identifiant invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Tranche d'âge introuvable.
+ *         description: Tranche d'âge inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
- *         description: Tranche d'âge encore utilisée.
+ *         description: La tranche d'âge est encore utilisée.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.delete("/:id", ...adminOnly, validateParams(ageGroupIdParamsSchema), controller.remove);
+router.delete(
+  "/:id",
+  authenticate,
+  authorize(Role.ADMIN),
+  validateParams(idParamsSchema),
+  controller.remove,
+);
 
 export default router;

@@ -1,21 +1,15 @@
 import { z } from "zod";
+import { hasChanges, searchQuerySchema } from "../common.schemas";
 
-const nameSchema = z.string().trim().min(2).max(80);
+const nameSchema = z.string().trim().min(1, "Le nom est obligatoire.");
 
-export const concernCategoryIdParamsSchema = z.object({ id: z.string().cuid() });
+export const categoryListQuerySchema = searchQuerySchema;
 
-export const concernCategoryListQuerySchema = z.object({
-  search: z.string().trim().optional()
-});
+export const createCategorySchema = z.object({ name: nameSchema });
 
-export const createConcernCategorySchema = z.object({ name: nameSchema });
+export const updateCategorySchema = createCategorySchema
+  .partial()
+  .refine(hasChanges, "Au moins un champ doit être fourni.");
 
-export const updateConcernCategorySchema = z
-  .object({ name: nameSchema.optional() })
-  .refine((value) => Object.keys(value).length > 0, {
-    message: "Au moins un champ doit être renseigné."
-  });
-
-export type ConcernCategoryListQuery = z.infer<typeof concernCategoryListQuerySchema>;
-export type CreateConcernCategoryInput = z.infer<typeof createConcernCategorySchema>;
-export type UpdateConcernCategoryInput = z.infer<typeof updateConcernCategorySchema>;
+export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
+export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;

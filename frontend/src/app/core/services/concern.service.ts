@@ -1,115 +1,136 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   Concern,
   ConcernCategory,
-  ConcernCategoryInput,
-  ConcernCategoryWithConcerns,
   ConcernInput,
+  ConcernSpecialtiesInput,
 } from '../models/reference-data.model';
 
 @Injectable({ providedIn: 'root' })
 export class ConcernService {
   private readonly http = inject(HttpClient);
-  private readonly _concerns = signal<Concern[]>([]);
+  private readonly apiUrl = environment.apiUrl;
   private readonly _categories = signal<ConcernCategory[]>([]);
+  private readonly _concerns = signal<Concern[]>([]);
 
-  readonly concerns = this._concerns.asReadonly();
   readonly categories = this._categories.asReadonly();
+  readonly concerns = this._concerns.asReadonly();
 
   list(filters: { search?: string; categoryId?: string } = {}): Observable<Concern[]> {
-    const params = new URLSearchParams();
-    if (filters.search?.trim()) params.set('search', filters.search.trim());
-    if (filters.categoryId) params.set('categoryId', filters.categoryId);
-    const queryString = params.toString();
-    const query = queryString ? `?${queryString}` : '';
-    return this.http.get<Concern[]>(`${environment.apiUrl}/concerns${query}`).pipe(
-      tap((concerns) => this._concerns.set(concerns)),
-    );
+    return this.listConcerns(filters.search ?? '', filters.categoryId);
   }
 
-  getById(id: string): Observable<Concern> {
-    return this.http.get<Concern>(`${environment.apiUrl}/concerns/${id}`);
-  }
-
-  create(input: ConcernInput): Observable<Concern> {
-    return this.http.post<Concern>(`${environment.apiUrl}/concerns`, input).pipe(
-      tap((concern) => this.updateConcerns((items) => [...items, concern])),
-    );
-  }
-
-  update(id: string, input: Partial<ConcernInput>): Observable<Concern> {
-    return this.http.put<Concern>(`${environment.apiUrl}/concerns/${id}`, input).pipe(
-      tap((concern) =>
-        this.updateConcerns((items) => items.map((item) => (item.id === id ? concern : item))),
-      ),
-    );
-  }
-
-  replaceSpecialties(id: string, specialtyIds: string[]): Observable<Concern> {
+  listCategories(search = ''): Observable<ConcernCategory[]> {
+    const params = search ? new HttpParams().set('search', search) : undefined;
     return this.http
-      .put<Concern>(`${environment.apiUrl}/concerns/${id}/specialties`, { specialtyIds })
+      .get<ConcernCategory[]>(`${this.apiUrl}/concern-categories`, { params })
+      .pipe(tap((categories) => this._categories.set(categories)));
+  }
+
+  getCategory(id: string): Observable<ConcernCategory> {
+    return this.http.get<ConcernCategory>(`${this.apiUrl}/concern-categories/${id}`);
+  }
+
+  createCategory(input: { name: string }): Observable<ConcernCategory> {
+    return this.http
+      .post<ConcernCategory>(`${this.apiUrl}/concern-categories`, input)
       .pipe(
-        tap((concern) =>
-          this.updateConcerns((items) => items.map((item) => (item.id === id ? concern : item))),
+        tap((category) =>
+          this._categories.update((items) => this.sortCategories([...items, category])),
         ),
       );
   }
 
-  delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${environment.apiUrl}/concerns/${id}`).pipe(
-      tap(() => this.updateConcerns((items) => items.filter((item) => item.id !== id))),
-    );
-  }
-
-  listCategories(search = ''): Observable<ConcernCategory[]> {
-    const query = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
+  updateCategory(id: string, input: { name: string }): Observable<ConcernCategory> {
     return this.http
-      .get<ConcernCategory[]>(`${environment.apiUrl}/concern-categories${query}`)
-      .pipe(tap((categories) => this._categories.set(categories)));
-  }
-
-  getCategoryById(id: string): Observable<ConcernCategoryWithConcerns> {
-    return this.http.get<ConcernCategoryWithConcerns>(
-      `${environment.apiUrl}/concern-categories/${id}`,
-    );
-  }
-
-  createCategory(input: ConcernCategoryInput): Observable<ConcernCategory> {
-    return this.http
-      .post<ConcernCategory>(`${environment.apiUrl}/concern-categories`, input)
-      .pipe(tap((category) => this.updateCategories((items) => [...items, category])));
-  }
-
-  updateCategory(id: string, input: Partial<ConcernCategoryInput>): Observable<ConcernCategory> {
-    return this.http
-      .put<ConcernCategory>(`${environment.apiUrl}/concern-categories/${id}`, input)
+      .put<ConcernCategory>(`${this.apiUrl}/concern-categories/${id}`, input)
       .pipe(
         tap((category) =>
-          this.updateCategories((items) =>
-            items.map((item) => (item.id === id ? category : item)),
+          this._categories.update((items) =>
+            this.sortCategories(
+              items.map((item) =>
+                item.id === id ? { ...item, ...category } : item,
+              ),
+            ),
           ),
         ),
       );
   }
 
   deleteCategory(id: string): Observable<void> {
-    return this.http.delete<void>(`${environment.apiUrl}/concern-categories/${id}`).pipe(
-      tap(() => this.updateCategories((items) => items.filter((item) => item.id !== id))),
+    return this.http
+      .delete<void>(`${this.apiUrl}/concern-categories/${id}`)
+      .pipe(tap(() => this._categories.update((items) => items.filter((item) => item.id !== id))));
+  }
+
+  listConcerns(search = '', categoryId?: string): Observable<Concern[]> {
+    let params = new HttpParams();
+    if (search) {
+      params = params.set('search', search);
+    }
+    if (categoryId) {
+      params = params.set('categoryId', categoryId);
+    }
+    return this.http
+      .get<Concern[]>(`${this.apiUrl}/concerns`, { params })
+      .pipe(tap((concerns) => this._concerns.set(concerns)));
+  }
+
+  clearConcerns(): void {
+    this._concerns.set([]);
+  }
+
+  getConcern(id: string): Observable<Concern> {
+    return this.http.get<Concern>(`${this.apiUrl}/concerns/${id}`);
+  }
+
+  createConcern(input: ConcernInput): Observable<Concern> {
+    return this.http.post<Concern>(`${this.apiUrl}/concerns`, input).pipe(
+      tap((concern) =>
+        this._concerns.update((items) => this.sortConcerns([...items, concern])),
+      ),
     );
   }
 
-  private updateConcerns(update: (items: Concern[]) => Concern[]): void {
-    this._concerns.set(
-      update(this._concerns()).sort((left, right) => left.name.localeCompare(right.name)),
+  updateConcern(id: string, input: Partial<ConcernInput>): Observable<Concern> {
+    return this.http.put<Concern>(`${this.apiUrl}/concerns/${id}`, input).pipe(
+      tap((concern) =>
+        this._concerns.update((items) =>
+          this.sortConcerns(items.map((item) => (item.id === id ? concern : item))),
+        ),
+      ),
     );
   }
 
-  private updateCategories(update: (items: ConcernCategory[]) => ConcernCategory[]): void {
-    this._categories.set(
-      update(this._categories()).sort((left, right) => left.name.localeCompare(right.name)),
-    );
+  replaceSpecialties(
+    id: string,
+    input: ConcernSpecialtiesInput,
+  ): Observable<Concern> {
+    return this.http
+      .put<Concern>(`${this.apiUrl}/concerns/${id}/specialties`, input)
+      .pipe(
+        tap((concern) =>
+          this._concerns.update((items) =>
+            this.sortConcerns(items.map((item) => (item.id === id ? concern : item))),
+          ),
+        ),
+      );
+  }
+
+  deleteConcern(id: string): Observable<void> {
+    return this.http
+      .delete<void>(`${this.apiUrl}/concerns/${id}`)
+      .pipe(tap(() => this._concerns.update((items) => items.filter((item) => item.id !== id))));
+  }
+
+  private sortCategories(items: ConcernCategory[]): ConcernCategory[] {
+    return [...items].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  }
+
+  private sortConcerns(items: Concern[]): Concern[] {
+    return [...items].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   }
 }

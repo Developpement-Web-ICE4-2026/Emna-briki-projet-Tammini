@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -7,44 +7,47 @@ import { AgeGroup, AgeGroupInput } from '../models/reference-data.model';
 @Injectable({ providedIn: 'root' })
 export class AgeGroupService {
   private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiUrl}/age-groups`;
   private readonly _ageGroups = signal<AgeGroup[]>([]);
 
   readonly ageGroups = this._ageGroups.asReadonly();
 
   list(search = ''): Observable<AgeGroup[]> {
-    const query = search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
-    return this.http.get<AgeGroup[]>(`${environment.apiUrl}/age-groups${query}`).pipe(
-      tap((ageGroups) => this._ageGroups.set(ageGroups)),
-    );
+    const params = search ? new HttpParams().set('search', search) : undefined;
+    return this.http
+      .get<AgeGroup[]>(this.apiUrl, { params })
+      .pipe(tap((ageGroups) => this._ageGroups.set(ageGroups)));
   }
 
   getById(id: string): Observable<AgeGroup> {
-    return this.http.get<AgeGroup>(`${environment.apiUrl}/age-groups/${id}`);
+    return this.http.get<AgeGroup>(`${this.apiUrl}/${id}`);
   }
 
   create(input: AgeGroupInput): Observable<AgeGroup> {
-    return this.http.post<AgeGroup>(`${environment.apiUrl}/age-groups`, input).pipe(
-      tap((ageGroup) => this.updateList((items) => [...items, ageGroup])),
+    return this.http.post<AgeGroup>(this.apiUrl, input).pipe(
+      tap((ageGroup) =>
+        this._ageGroups.update((items) => this.sortByName([...items, ageGroup])),
+      ),
     );
   }
 
   update(id: string, input: Partial<AgeGroupInput>): Observable<AgeGroup> {
-    return this.http.put<AgeGroup>(`${environment.apiUrl}/age-groups/${id}`, input).pipe(
+    return this.http.put<AgeGroup>(`${this.apiUrl}/${id}`, input).pipe(
       tap((ageGroup) =>
-        this.updateList((items) => items.map((item) => (item.id === id ? ageGroup : item))),
+        this._ageGroups.update((items) =>
+          this.sortByName(items.map((item) => (item.id === id ? ageGroup : item))),
+        ),
       ),
     );
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${environment.apiUrl}/age-groups/${id}`).pipe(
-      tap(() => this.updateList((items) => items.filter((item) => item.id !== id))),
-    );
+    return this.http
+      .delete<void>(`${this.apiUrl}/${id}`)
+      .pipe(tap(() => this._ageGroups.update((items) => items.filter((item) => item.id !== id))));
   }
 
-  private updateList(update: (items: AgeGroup[]) => AgeGroup[]): void {
-    this._ageGroups.set(
-      update(this._ageGroups()).sort((left, right) => left.name.localeCompare(right.name)),
-    );
+  private sortByName(items: AgeGroup[]): AgeGroup[] {
+    return [...items].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   }
 }

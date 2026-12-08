@@ -1,54 +1,39 @@
 import { z } from "zod";
+import { hasChanges, searchQuerySchema } from "../common.schemas";
 
-const ageSchema = z.number().int().min(0).max(120);
-const nameSchema = z.string().trim().min(2).max(80);
+const nameSchema = z.string().trim().min(1, "Le nom est obligatoire.");
 
-export const ageGroupIdParamsSchema = z.object({ id: z.string().cuid() });
+const minAgeSchema = z.number().int().min(0).max(120);
+const maxAgeSchema = z.number().int().min(0).max(120).nullable();
 
-export const ageGroupListQuerySchema = z.object({
-  search: z.string().trim().optional()
-});
+export const ageGroupListQuerySchema = searchQuerySchema;
 
 export const createAgeGroupSchema = z
   .object({
     name: nameSchema,
-    minAge: ageSchema,
-    maxAge: ageSchema.nullable().optional()
+    minAge: minAgeSchema,
+    maxAge: maxAgeSchema.optional(),
   })
-  .superRefine((value, context) => {
-    if (value.maxAge !== null && value.maxAge !== undefined && value.minAge > value.maxAge) {
-      context.addIssue({
-        code: "custom",
-        path: ["maxAge"],
-        message: "L'âge maximum doit être supérieur ou égal à l'âge minimum."
-      });
-    }
-  });
+  .refine(
+    ({ minAge, maxAge }) => maxAge == null || minAge <= maxAge,
+    "L'âge minimum doit être inférieur ou égal à l'âge maximum.",
+  );
 
 export const updateAgeGroupSchema = z
   .object({
     name: nameSchema.optional(),
-    minAge: ageSchema.optional(),
-    maxAge: ageSchema.nullable().optional()
+    minAge: minAgeSchema.optional(),
+    maxAge: maxAgeSchema.optional(),
   })
-  .refine((value) => Object.keys(value).length > 0, {
-    message: "Au moins un champ doit être renseigné."
-  })
-  .superRefine((value, context) => {
-    if (
-      value.minAge !== undefined &&
-      value.maxAge !== null &&
-      value.maxAge !== undefined &&
-      value.minAge > value.maxAge
-    ) {
-      context.addIssue({
-        code: "custom",
-        path: ["maxAge"],
-        message: "L'âge maximum doit être supérieur ou égal à l'âge minimum."
-      });
-    }
-  });
+  .refine(hasChanges, "Au moins un champ doit être fourni.")
+  .refine(
+    ({ minAge, maxAge }) =>
+      minAge === undefined ||
+      maxAge === undefined ||
+      maxAge === null ||
+      minAge <= maxAge,
+    "L'âge minimum doit être inférieur ou égal à l'âge maximum.",
+  );
 
-export type AgeGroupListQuery = z.infer<typeof ageGroupListQuerySchema>;
 export type CreateAgeGroupInput = z.infer<typeof createAgeGroupSchema>;
 export type UpdateAgeGroupInput = z.infer<typeof updateAgeGroupSchema>;

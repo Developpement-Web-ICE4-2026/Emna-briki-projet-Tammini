@@ -128,7 +128,7 @@ model PsychologistSpecialty {
   psychologistId String              @map("psychologist_id")
   specialtyId    String              @map("specialty_id")
   psychologist   PsychologistProfile @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
-  specialty      Specialty           @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+  specialty      Specialty           @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
 
   @@id([psychologistId, specialtyId])
   @@map("psychologist_specialties")
@@ -144,22 +144,21 @@ model ConcernCategory {
 
 model Concern {
   id            String                   @id @default(cuid())
-  name          String
+  name          String                   @unique
   categoryId    String                   @map("category_id")
-  category      ConcernCategory          @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category      ConcernCategory          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   specialties   ConcernSpecialty[]
   psychologists PsychologistConcern[]
   preferences   MatchPreferenceConcern[]
 
-  @@unique([categoryId, name])
   @@map("concerns")
 }
 
 model ConcernSpecialty {
   concernId   String    @map("concern_id")
   specialtyId String    @map("specialty_id")
-  concern     Concern   @relation(fields: [concernId], references: [id], onDelete: Cascade)
-  specialty   Specialty @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+  concern     Concern   @relation(fields: [concernId], references: [id], onDelete: Restrict)
+  specialty   Specialty @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
 
   @@id([concernId, specialtyId])
   @@map("concern_specialties")
@@ -169,7 +168,7 @@ model PsychologistConcern {
   psychologistId String              @map("psychologist_id")
   concernId      String              @map("concern_id")
   psychologist   PsychologistProfile @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
-  concern        Concern             @relation(fields: [concernId], references: [id], onDelete: Cascade)
+  concern        Concern             @relation(fields: [concernId], references: [id], onDelete: Restrict)
 
   @@id([psychologistId, concernId])
   @@map("psychologist_concerns")
@@ -189,7 +188,7 @@ model PsychologistAgeGroup {
   psychologistId String              @map("psychologist_id")
   ageGroupId     String              @map("age_group_id")
   psychologist   PsychologistProfile @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
-  ageGroup       AgeGroup            @relation(fields: [ageGroupId], references: [id], onDelete: Cascade)
+  ageGroup       AgeGroup            @relation(fields: [ageGroupId], references: [id], onDelete: Restrict)
 
   @@id([psychologistId, ageGroupId])
   @@map("psychologist_age_groups")
@@ -227,7 +226,7 @@ model MatchPreferenceConcern {
   preferenceId String          @map("preference_id")
   concernId    String          @map("concern_id")
   preference   MatchPreference @relation(fields: [preferenceId], references: [id], onDelete: Cascade)
-  concern      Concern         @relation(fields: [concernId], references: [id], onDelete: Cascade)
+  concern      Concern         @relation(fields: [concernId], references: [id], onDelete: Restrict)
 
   @@id([preferenceId, concernId])
   @@map("match_preference_concerns")

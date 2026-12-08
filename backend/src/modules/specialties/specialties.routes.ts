@@ -4,18 +4,17 @@ import { authenticate, authorize } from "../../middlewares/auth.middleware";
 import {
   validate,
   validateParams,
-  validateQuery
+  validateQuery,
 } from "../../middlewares/validate.middleware";
+import { idParamsSchema } from "../common.schemas";
 import * as controller from "./specialties.controller";
 import {
   createSpecialtySchema,
-  specialtyIdParamsSchema,
   specialtyListQuerySchema,
-  updateSpecialtySchema
+  updateSpecialtySchema,
 } from "./specialties.schemas";
 
 const router = Router();
-const adminOnly = [authenticate, authorize(Role.ADMIN)];
 
 /**
  * @openapi
@@ -23,28 +22,35 @@ const adminOnly = [authenticate, authorize(Role.ADMIN)];
  *   get:
  *     tags: [Spécialités]
  *     summary: Lister les spécialités
- *     description: Liste publique triée par nom; recherche facultative insensible à la casse.
+ *     description: Renvoie les spécialités triées par nom, avec une recherche facultative.
  *     parameters:
  *       - in: query
  *         name: search
- *         schema: { type: string, example: clinique }
- *         description: Recherche dans le nom.
+ *         description: Texte recherché dans le nom.
+ *         schema:
+ *           type: string
+ *         example: clinique
  *     responses:
  *       200:
  *         description: Liste des spécialités.
  *         content:
  *           application/json:
- *             schema: { type: array, items: { $ref: '#/components/schemas/Specialty' } }
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Specialty'
  *       400:
- *         description: Paramètres invalides.
+ *         description: Paramètre de recherche invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get("/", validateQuery(specialtyListQuerySchema), controller.list);
 
@@ -54,35 +60,42 @@ router.get("/", validateQuery(specialtyListQuerySchema), controller.list);
  *   get:
  *     tags: [Spécialités]
  *     summary: Consulter une spécialité
- *     description: Retourne une spécialité par son identifiant CUID.
+ *     description: Renvoie une spécialité à partir de son identifiant CUID.
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890125 }
+ *         description: Identifiant CUID de la spécialité.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     responses:
  *       200:
  *         description: Spécialité trouvée.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/Specialty' }
+ *             schema:
+ *               $ref: '#/components/schemas/Specialty'
  *       400:
- *         description: Identifiant CUID invalide.
+ *         description: Identifiant invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Spécialité introuvable.
+ *         description: Spécialité inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get("/:id", validateParams(specialtyIdParamsSchema), controller.getById);
+router.get("/:id", validateParams(idParamsSchema), controller.getById);
 
 /**
  * @openapi
@@ -90,47 +103,63 @@ router.get("/:id", validateParams(specialtyIdParamsSchema), controller.getById);
  *   post:
  *     tags: [Spécialités]
  *     summary: Créer une spécialité
- *     description: Réservé aux administrateurs.
- *     security: [{ bearerAuth: [] }]
+ *     description: Crée une spécialité. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/SpecialtyWriteRequest' }
- *           example: { name: Psychologie clinique, description: Accompagnement clinique. }
+ *           schema:
+ *             $ref: '#/components/schemas/SpecialtyInput'
+ *           example:
+ *             name: Psychologie clinique
+ *             description: Accompagnement psychologique clinique.
  *     responses:
  *       201:
  *         description: Spécialité créée.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/Specialty' }
+ *             schema:
+ *               $ref: '#/components/schemas/Specialty'
  *       400:
  *         description: Données invalides.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
  *         description: Une spécialité porte déjà ce nom.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post("/", ...adminOnly, validate(createSpecialtySchema), controller.create);
+router.post(
+  "/",
+  authenticate,
+  authorize(Role.ADMIN),
+  validate(createSpecialtySchema),
+  controller.create,
+);
 
 /**
  * @openapi
@@ -138,62 +167,76 @@ router.post("/", ...adminOnly, validate(createSpecialtySchema), controller.creat
  *   put:
  *     tags: [Spécialités]
  *     summary: Modifier une spécialité
- *     description: Réservé aux administrateurs.
- *     security: [{ bearerAuth: [] }]
+ *     description: Modifie les champs fournis. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890125 }
+ *         description: Identifiant CUID de la spécialité.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/SpecialtyUpdateRequest' }
- *           example: { name: Psychologie clinique, description: Description mise à jour. }
+ *           schema:
+ *             $ref: '#/components/schemas/SpecialtyUpdateInput'
+ *           example:
+ *             description: Approche clinique adaptée aux besoins du patient.
  *     responses:
  *       200:
- *         description: Spécialité mise à jour.
+ *         description: Spécialité modifiée.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/Specialty' }
+ *             schema:
+ *               $ref: '#/components/schemas/Specialty'
  *       400:
  *         description: Identifiant ou données invalides.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Spécialité introuvable.
+ *         description: Spécialité inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
- *         description: Nom déjà utilisé ou spécialité toujours utilisée.
+ *         description: Une spécialité porte déjà ce nom.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.put(
   "/:id",
-  ...adminOnly,
-  validateParams(specialtyIdParamsSchema),
+  authenticate,
+  authorize(Role.ADMIN),
+  validateParams(idParamsSchema),
   validate(updateSpecialtySchema),
-  controller.update
+  controller.update,
 );
 
 /**
@@ -202,47 +245,63 @@ router.put(
  *   delete:
  *     tags: [Spécialités]
  *     summary: Supprimer une spécialité
- *     description: Réservé aux administrateurs; une spécialité utilisée ne peut pas être supprimée.
- *     security: [{ bearerAuth: [] }]
+ *     description: Supprime une spécialité non associée. Réservé aux administrateurs.
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: string, example: cm12345678901234567890125 }
+ *         description: Identifiant CUID de la spécialité.
+ *         schema:
+ *           type: string
+ *         example: clx8k2j0a0000abcd1234efgh
  *     responses:
  *       204:
- *         description: Spécialité supprimée.
+ *         description: Spécialité supprimée sans contenu de réponse.
  *       400:
- *         description: Identifiant CUID invalide.
+ *         description: Identifiant invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       401:
- *         description: Authentification requise.
+ *         description: Authentification requise ou invalide.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       403:
- *         description: Accès réservé aux administrateurs.
+ *         description: Réservé aux administrateurs.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
- *         description: Spécialité introuvable.
+ *         description: Spécialité inconnue.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       409:
- *         description: Spécialité encore utilisée.
+ *         description: La spécialité est encore utilisée.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  *       500:
  *         description: Erreur interne.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.delete("/:id", ...adminOnly, validateParams(specialtyIdParamsSchema), controller.remove);
+router.delete(
+  "/:id",
+  authenticate,
+  authorize(Role.ADMIN),
+  validateParams(idParamsSchema),
+  controller.remove,
+);
 
 export default router;
