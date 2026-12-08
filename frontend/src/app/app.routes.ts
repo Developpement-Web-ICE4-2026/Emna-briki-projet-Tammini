@@ -15,6 +15,10 @@ import { roleGuard } from './core/guards/role.guard';
 import { ForbiddenComponent } from './shared/components/forbidden/forbidden.component';
 import { PsychologistProfilePageComponent } from './features/psychologists/psychologist-profile-page.component';
 import { PsychologistsPageComponent } from './features/psychologists/psychologists-page.component';
+import { VerificationsPageComponent } from './features/admin/verifications-page.component';
+import { PsychologistLayoutComponent } from './features/psychologist/psychologist-layout.component';
+import { PsychologistProfilePageComponent as PsychologistProfileEditorComponent } from './features/psychologist/psychologist-profile-page.component';
+import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 
 const authPageMatcher: UrlMatcher = (segments) => {
   const isAuthPath =
@@ -49,10 +53,19 @@ export const routes: Routes = [
     data: { roles: ['PATIENT'] },
   },
   {
-    path: 'psychologist/dashboard',
-    component: PsychologistDashboardComponent,
+    path: 'psychologist',
+    component: PsychologistLayoutComponent,
     canActivate: [authGuard, roleGuard],
     data: { roles: ['PSYCHOLOGIST'] },
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      { path: 'dashboard', component: PsychologistDashboardComponent },
+      {
+        path: 'profile',
+        component: PsychologistProfileEditorComponent,
+        canDeactivate: [unsavedChangesGuard],
+      },
+    ],
   },
   {
     path: 'admin',
@@ -79,6 +92,11 @@ export const routes: Routes = [
       {
         path: 'age-groups',
         component: AgeGroupsPageComponent,
+        data: { roles: ['ADMIN'] },
+      },
+      {
+        path: 'verifications',
+        component: VerificationsPageComponent,
         data: { roles: ['ADMIN'] },
       },
     ],
