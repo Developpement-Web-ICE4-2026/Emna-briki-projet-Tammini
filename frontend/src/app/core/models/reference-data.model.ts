@@ -1,3 +1,5 @@
+import { LanguageCode } from './psychologist.model';
+
 export interface Specialty {
   id: string;
   name: string;
@@ -16,6 +18,10 @@ export interface ConcernCategorySummary {
 
 export interface ConcernCategory extends ConcernCategorySummary {
   concerns?: ConcernSummary[];
+}
+
+export interface ConcernCategoryWithConcerns extends ConcernCategory {
+  concerns: ConcernSummary[];
 }
 
 export interface ConcernSummary {
@@ -39,6 +45,8 @@ export interface ConcernSpecialtiesInput {
   specialtyIds: string[];
 }
 
+export type ConcernCategoryInput = Pick<ConcernCategory, 'name'>;
+
 export interface AgeGroup {
   id: string;
   name: string;
@@ -51,3 +59,5 @@ export interface AgeGroupInput {
   minAge: number;
   maxAge: number | null;
 }
+
+export type ReferenceLanguage = LanguageCode;

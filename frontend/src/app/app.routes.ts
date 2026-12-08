@@ -13,6 +13,8 @@ import { PsychologistDashboardComponent } from './features/dashboard/psychologis
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 import { ForbiddenComponent } from './shared/components/forbidden/forbidden.component';
+import { PsychologistProfilePageComponent } from './features/psychologists/psychologist-profile-page.component';
+import { PsychologistsPageComponent } from './features/psychologists/psychologists-page.component';
 
 const authPageMatcher: UrlMatcher = (segments) => {
   const isAuthPath =
@@ -28,7 +30,8 @@ export const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
   { path: 'home', component: HomeComponent },
   { path: 'matching', component: ComingSoonComponent },
-  { path: 'psychologists', component: ComingSoonComponent },
+  { path: 'psychologists/:id', component: PsychologistProfilePageComponent },
+  { path: 'psychologists', component: PsychologistsPageComponent },
   { path: 'connexion', redirectTo: 'login' },
   {
     // Sharing one route config lets the form mode change without recreating the page.

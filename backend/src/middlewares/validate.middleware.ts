@@ -1,7 +1,7 @@
-import { RequestHandler } from "express";
+import { Request, RequestHandler } from "express";
 import { ZodType } from "zod";
 
-export function validate(schema: ZodType): RequestHandler {
+export function validate<T>(schema: ZodType<T>): RequestHandler {
   return (req, _res, next) => {
     const result = schema.safeParse(req.body);
 
@@ -15,7 +15,7 @@ export function validate(schema: ZodType): RequestHandler {
   };
 }
 
-export function validateParams(schema: ZodType): RequestHandler {
+export function validateParams<T extends Request["params"]>(schema: ZodType<T>): RequestHandler {
   return (req, _res, next) => {
     const result = schema.safeParse(req.params);
 
@@ -24,12 +24,12 @@ export function validateParams(schema: ZodType): RequestHandler {
       return;
     }
 
-    req.params = result.data as typeof req.params;
+    req.params = result.data;
     next();
   };
 }
 
-export function validateQuery(schema: ZodType): RequestHandler {
+export function validateQuery<T extends Request["query"]>(schema: ZodType<T>): RequestHandler {
   return (req, _res, next) => {
     const result = schema.safeParse(req.query);
 
@@ -38,7 +38,7 @@ export function validateQuery(schema: ZodType): RequestHandler {
       return;
     }
 
-    req.query = result.data as typeof req.query;
+    req.query = result.data;
     next();
   };
 }

@@ -1,6 +1,8 @@
 import { Router } from "express";
+import adminRouter from "./admin.routes";
 import healthRouter from "./health.routes";
 import authRouter from "../modules/auth/auth.routes";
+import psychologistsRouter from "../modules/psychologists/psychologists.routes";
 import specialtiesRouter from "../modules/specialties/specialties.routes";
 import concernCategoriesRouter from "../modules/concern-categories/concern-categories.routes";
 import concernsRouter from "../modules/concerns/concerns.routes";
@@ -14,5 +16,7 @@ router.use("/specialties", specialtiesRouter);
 router.use("/concern-categories", concernCategoriesRouter);
 router.use("/concerns", concernsRouter);
 router.use("/age-groups", ageGroupsRouter);
+router.use("/psychologists", psychologistsRouter);
+router.use("/admin", adminRouter);
 
 export default router;

@@ -19,6 +19,10 @@ export class ConcernService {
   readonly categories = this._categories.asReadonly();
   readonly concerns = this._concerns.asReadonly();
 
+  list(filters: { search?: string; categoryId?: string } = {}): Observable<Concern[]> {
+    return this.listConcerns(filters.search ?? '', filters.categoryId);
+  }
+
   listCategories(search = ''): Observable<ConcernCategory[]> {
     const params = search ? new HttpParams().set('search', search) : undefined;
     return this.http
