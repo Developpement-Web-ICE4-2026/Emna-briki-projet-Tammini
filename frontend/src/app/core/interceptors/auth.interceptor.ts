@@ -4,7 +4,7 @@ import { AuthService } from '../services/auth.service';
 import { environment } from '../../../environments/environment';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  const token = inject(AuthService).token();
+  const token = inject(AuthService).token()?.trim();
   const isApiRequest =
     request.url === environment.apiUrl || request.url.startsWith(`${environment.apiUrl}/`);
 

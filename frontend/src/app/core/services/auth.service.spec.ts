@@ -53,6 +53,20 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBe(true);
   });
 
+  it('rejects a blank login token instead of marking the user authenticated', () => {
+    let receivedError: unknown;
+    service
+      .login({ email: user.email, password: 'Password123' })
+      .subscribe({ error: (error: unknown) => (receivedError = error) });
+
+    http.expectOne(`${environment.apiUrl}/auth/login`).flush({ ...response, token: '   ' });
+
+    expect(receivedError).toBeInstanceOf(Error);
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.currentUser()).toBeNull();
+    expect(localStorage.getItem('tammini_token')).toBeNull();
+  });
+
   it('clears the token and current user on logout', () => {
     service.login({ email: user.email, password: 'Password123' }).subscribe();
     http.expectOne(`${environment.apiUrl}/auth/login`).flush(response);
