@@ -54,7 +54,7 @@ function tunisNowParts(): { date: string; time: string } {
   };
 }
 
-function isStartInPast(date: string, startTime: string): boolean {
+export function isAvailabilityStartInPast(date: string, startTime: string): boolean {
   const now = tunisNowParts();
   return `${date} ${startTime}` <= `${now.date} ${now.time}`;
 }
@@ -157,7 +157,7 @@ export async function createAvailability(
   userId: string,
   input: CreateAvailabilityInput,
 ) {
-  if (isStartInPast(input.date, input.startTime)) {
+  if (isAvailabilityStartInPast(input.date, input.startTime)) {
     throw new AppError(400, "La date et l'heure du créneau doivent être dans le futur.");
   }
   const profile = await psychologistProfile(userId);
@@ -189,7 +189,7 @@ export async function updateAvailability(
   if (startTime >= endTime) {
     throw new AppError(400, "L'heure de fin doit être après l'heure de début.");
   }
-  if (isStartInPast(date, startTime)) {
+  if (isAvailabilityStartInPast(date, startTime)) {
     throw new AppError(400, "La date et l'heure du créneau doivent être dans le futur.");
   }
 

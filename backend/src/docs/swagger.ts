@@ -40,6 +40,10 @@ export const openApiSpec = swaggerJsdoc({
         name: "Disponibilités",
         description: "Créneaux de consultation proposés par les psychologues.",
       },
+      {
+        name: "Rendez-vous",
+        description: "Demandes et suivi des rendez-vous patient-psychologue.",
+      },
     ],
     servers: [
       {
@@ -380,6 +384,88 @@ export const openApiSpec = swaggerJsdoc({
             date: { type: "string", format: "date", example: "2026-12-19" },
             startTime: { type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", example: "10:00" },
             endTime: { type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", example: "11:00" },
+          },
+        },
+        AppointmentStatus: {
+          type: "string",
+          enum: ["PENDING", "CONFIRMED", "REFUSED", "CANCELLED", "COMPLETED", "NO_SHOW"],
+        },
+        CreateAppointmentInput: {
+          type: "object",
+          required: ["availabilityId"],
+          properties: {
+            availabilityId: { type: "string", example: "clx8k2j0a0000abcd1234efgh" },
+          },
+        },
+        UpdateAppointmentStatusInput: {
+          type: "object",
+          required: ["status"],
+          properties: {
+            status: { $ref: "#/components/schemas/AppointmentStatus" },
+          },
+        },
+        AppointmentPatient: {
+          type: "object",
+          properties: {
+            firstName: { type: "string", example: "Nour" },
+            lastName: { type: "string", example: "Patient" },
+            phone: { type: "string", nullable: true, example: "20123456" },
+          },
+        },
+        AppointmentPsychologist: {
+          type: "object",
+          properties: {
+            id: { type: "string", example: "clx8k2j0a0000abcd1234efgi" },
+            photoUrl: { type: "string", format: "uri", nullable: true },
+            city: { type: "string", nullable: true, example: "Tunis" },
+            officeAddress: { type: "string", nullable: true },
+            user: {
+              type: "object",
+              properties: {
+                firstName: { type: "string", example: "Amira" },
+                lastName: { type: "string", example: "Ben Youssef" },
+              },
+            },
+          },
+        },
+        Appointment: {
+          type: "object",
+          required: [
+            "id", "patientId", "psychologistId", "availabilityId",
+            "appointmentDate", "status", "createdAt", "availability",
+          ],
+          properties: {
+            id: { type: "string", example: "clx8k2j0a0000abcd1234efgh" },
+            patientId: { type: "string", example: "clx8k2j0a0000abcd1234efgi" },
+            psychologistId: { type: "string", example: "clx8k2j0a0000abcd1234efgj" },
+            availabilityId: { type: "string", example: "clx8k2j0a0000abcd1234efgk" },
+            appointmentDate: { type: "string", format: "date-time" },
+            status: { $ref: "#/components/schemas/AppointmentStatus" },
+            createdAt: { type: "string", format: "date-time" },
+            availability: {
+              type: "object",
+              properties: {
+                date: { type: "string", format: "date" },
+                startTime: { type: "string", example: "09:00" },
+                endTime: { type: "string", example: "10:00" },
+              },
+            },
+            psychologist: { $ref: "#/components/schemas/AppointmentPsychologist" },
+            patient: { $ref: "#/components/schemas/AppointmentPatient" },
+          },
+        },
+        AppointmentPage: {
+          type: "object",
+          required: ["items", "total", "page", "limit", "totalPages"],
+          properties: {
+            items: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Appointment" },
+            },
+            total: { type: "integer", example: 12 },
+            page: { type: "integer", example: 1 },
+            limit: { type: "integer", example: 10 },
+            totalPages: { type: "integer", example: 2 },
           },
         },
         PsychologistSearchItem: {
