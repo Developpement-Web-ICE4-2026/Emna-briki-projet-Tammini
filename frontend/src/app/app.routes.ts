@@ -20,6 +20,8 @@ import { PsychologistLayoutComponent } from './features/psychologist/psychologis
 import { PsychologistProfilePageComponent as PsychologistProfileEditorComponent } from './features/psychologist/psychologist-profile-page.component';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 import { PsychologistAvailabilitiesPageComponent } from './features/psychologist/psychologist-availabilities-page.component';
+import { PatientLayoutComponent } from './features/patient/patient-layout.component';
+import { PatientAppointmentsPageComponent } from './features/patient/patient-appointments-page.component';
 
 const authPageMatcher: UrlMatcher = (segments) => {
   const isAuthPath =
@@ -48,10 +50,20 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'always',
   },
   {
-    path: 'patient/dashboard',
-    component: PatientDashboardComponent,
+    path: 'patient',
+    component: PatientLayoutComponent,
     canActivate: [authGuard, roleGuard],
     data: { roles: ['PATIENT'] },
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      { path: 'dashboard', component: PatientDashboardComponent },
+      { path: 'appointments', component: PatientAppointmentsPageComponent },
+      {
+        path: 'history',
+        component: PatientAppointmentsPageComponent,
+        data: { history: true },
+      },
+    ],
   },
   {
     path: 'psychologist',

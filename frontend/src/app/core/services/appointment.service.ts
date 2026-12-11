@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { forkJoin, map, Observable, finalize, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   Appointment,
@@ -24,21 +24,43 @@ export class AppointmentService {
   readonly saving = this._saving.asReadonly();
 
   list(query: AppointmentQuery = {}): Observable<AppointmentPage> {
-    let params = new HttpParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== null) {
-        params = params.set(key, String(value));
-      }
-    }
-
     this._loading.set(true);
-    return this.http.get<AppointmentPage>(this.apiUrl, { params }).pipe(
+    return this.requestList(query).pipe(
       tap((page) => {
         this._items.set(page.items);
         this._total.set(page.total);
       }),
       finalize(() => this._loading.set(false)),
     );
+  }
+
+  listAcrossScopes(limit = 30): Observable<Appointment[]> {
+    this._loading.set(true);
+    return forkJoin({
+      upcoming: this.requestList({ scope: 'upcoming', limit }),
+      past: this.requestList({ scope: 'past', limit }),
+    }).pipe(
+      map(({ upcoming, past }) =>
+        [...upcoming.items, ...past.items].sort(
+          (a, b) => b.appointmentDate.localeCompare(a.appointmentDate),
+        ),
+      ),
+      tap((items) => {
+        this._items.set(items);
+        this._total.set(items.length);
+      }),
+      finalize(() => this._loading.set(false)),
+    );
+  }
+
+  private requestList(query: AppointmentQuery): Observable<AppointmentPage> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null) {
+        params = params.set(key, String(value));
+      }
+    }
+    return this.http.get<AppointmentPage>(this.apiUrl, { params });
   }
 
   getById(id: string): Observable<Appointment> {
