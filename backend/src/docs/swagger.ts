@@ -44,6 +44,10 @@ export const openApiSpec = swaggerJsdoc({
         name: "Rendez-vous",
         description: "Demandes et suivi des rendez-vous patient-psychologue.",
       },
+      {
+        name: "Matching",
+        description: "Préférences privées et recommandations de psychologues.",
+      },
     ],
     servers: [
       {
@@ -507,6 +511,113 @@ export const openApiSpec = swaggerJsdoc({
             page: { type: "integer" },
             limit: { type: "integer" },
             totalPages: { type: "integer" },
+          },
+        },
+        MatchingPreferencesInput: {
+          type: "object",
+          description: "Fournir age ou dateOfBirth, mais pas les deux.",
+          required: [
+            "concernIds",
+            "preferredLanguage",
+            "city",
+            "budgetMin",
+            "budgetMax",
+            "selectedAvailability",
+          ],
+          anyOf: [{ required: ["age"] }, { required: ["dateOfBirth"] }],
+          properties: {
+            age: { type: "integer", minimum: 0, maximum: 120, example: 28 },
+            dateOfBirth: { type: "string", format: "date", example: "1998-06-15" },
+            concernIds: {
+              type: "array",
+              minItems: 1,
+              items: { type: "string", example: "clx8k2j0a0000abcd1234efgh" },
+            },
+            preferredLanguage: { type: "string", enum: ["AR", "FR", "EN"] },
+            city: { type: "string", example: "Tunis" },
+            budgetMin: { type: "number", minimum: 0, nullable: true, example: 50 },
+            budgetMax: { type: "number", minimum: 0, nullable: true, example: 80 },
+            selectedAvailability: {
+              type: "array",
+              minItems: 1,
+              items: {
+                type: "string",
+                enum: ["MORNING", "AFTERNOON", "EVENING", "FLEXIBLE"],
+              },
+            },
+          },
+        },
+        MatchingPreferences: {
+          type: "object",
+          required: [
+            "age",
+            "city",
+            "budgetMin",
+            "budgetMax",
+            "preferredLanguage",
+            "selectedAvailability",
+            "concernIds",
+          ],
+          properties: {
+            age: { type: "integer", nullable: true, example: 28 },
+            city: { type: "string", nullable: true, example: "Tunis" },
+            budgetMin: { type: "number", nullable: true, example: 50 },
+            budgetMax: { type: "number", nullable: true, example: 80 },
+            preferredLanguage: { type: "string", enum: ["AR", "FR", "EN"], nullable: true },
+            selectedAvailability: {
+              type: "array",
+              items: {
+                type: "string",
+                enum: ["MORNING", "AFTERNOON", "EVENING", "FLEXIBLE"],
+              },
+            },
+            concernIds: {
+              type: "array",
+              items: { type: "string", example: "clx8k2j0a0000abcd1234efgh" },
+            },
+          },
+        },
+        MatchingScoreDetails: {
+          type: "object",
+          required: ["difficulties", "specialties", "age", "city", "language", "budget"],
+          properties: {
+            difficulties: { type: "number", minimum: 0, maximum: 100 },
+            specialties: { type: "number", minimum: 0, maximum: 100 },
+            age: { type: "number", minimum: 0, maximum: 100 },
+            city: { type: "number", minimum: 0, maximum: 100 },
+            language: { type: "number", minimum: 0, maximum: 100 },
+            budget: { type: "number", minimum: 0, maximum: 100 },
+          },
+        },
+        MatchingResult: {
+          allOf: [
+            { $ref: "#/components/schemas/PsychologistSearchItem" },
+            {
+              type: "object",
+              required: ["score", "scoreDetails", "reasons"],
+              properties: {
+                score: { type: "integer", minimum: 0, maximum: 100, example: 86 },
+                scoreDetails: { $ref: "#/components/schemas/MatchingScoreDetails" },
+                reasons: {
+                  type: "array",
+                  maxItems: 4,
+                  items: { type: "string", example: "Parle français" },
+                },
+              },
+            },
+          ],
+        },
+        MatchingResponse: {
+          type: "object",
+          required: ["items", "total", "availabilityFilterApplied"],
+          properties: {
+            items: {
+              type: "array",
+              maxItems: 20,
+              items: { $ref: "#/components/schemas/MatchingResult" },
+            },
+            total: { type: "integer", example: 3 },
+            availabilityFilterApplied: { type: "boolean", example: true },
           },
         },
         PsychologistPublicProfile: {

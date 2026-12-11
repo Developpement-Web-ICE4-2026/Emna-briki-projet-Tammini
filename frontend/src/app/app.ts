@@ -9,12 +9,9 @@ import { NotificationService } from './core/services/notification.service';
   selector: 'app-root',
   template: `
     <app-navbar />
-    <router-outlet />
-    <app-footer />
-
     @if (notifications.message(); as message) {
       <div
-        class="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-4 rounded-xl border border-blush bg-white px-5 py-4 text-sm text-ink shadow-lg"
+        class="mx-auto my-4 flex w-[calc(100%-2rem)] max-w-6xl items-start justify-between gap-4 rounded-xl border border-blush bg-white px-5 py-4 text-sm text-ink shadow-sm sm:w-[calc(100%-3rem)] lg:w-[calc(100%-4rem)]"
         role="alert"
         aria-live="assertive"
       >
@@ -29,6 +26,8 @@ import { NotificationService } from './core/services/notification.service';
         </button>
       </div>
     }
+    <router-outlet />
+    <app-footer />
   `,
 })
 export class App {

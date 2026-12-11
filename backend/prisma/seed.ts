@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import {
   AccountStatus,
   AppointmentStatus,
+  AvailabilityPreference,
   AvailabilityStatus,
   Language,
   PrismaClient,
@@ -202,6 +203,16 @@ function tunisDateTime(date: Date, hour: number): Date {
   );
 }
 
+function ageOnDate(dateOfBirth: Date, today: Date): number {
+  let age = today.getUTCFullYear() - dateOfBirth.getUTCFullYear();
+  const birthdayHasPassed =
+    today.getUTCMonth() > dateOfBirth.getUTCMonth() ||
+    (today.getUTCMonth() === dateOfBirth.getUTCMonth() &&
+      today.getUTCDate() >= dateOfBirth.getUTCDate());
+  if (!birthdayHasPassed) age -= 1;
+  return age;
+}
+
 async function upsertAvailability(input: {
   psychologistId: string;
   date: Date;
@@ -248,7 +259,31 @@ async function upsertSeedAppointment(input: {
   return prisma.appointment.create({ data: input });
 }
 
+async function removeLegacySeedRows(): Promise<void> {
+  const legacySlots = await prisma.availability.findMany({
+    where: { id: { startsWith: "seed-availability-" } },
+    select: { id: true }
+  });
+
+  await prisma.appointment.deleteMany({
+    where: { id: { startsWith: "seed-appointment-" } }
+  });
+
+  if (legacySlots.length > 0) {
+    const legacySlotIds = legacySlots.map((slot) => slot.id);
+    await prisma.appointment.deleteMany({
+      where: { availabilityId: { in: legacySlotIds } }
+    });
+    await prisma.availability.deleteMany({
+      where: { id: { in: legacySlotIds } }
+    });
+  }
+}
+
 async function seed(): Promise<void> {
+  // Remove only demo slots created by the old seed with non-CUID IDs.
+  await removeLegacySeedRows();
+
   for (const group of ageGroups) {
     await prisma.ageGroup.upsert({
       where: { name: group.name },
@@ -332,6 +367,42 @@ async function seed(): Promise<void> {
       role: Role.PATIENT,
       dateOfBirth: new Date("1998-06-15"),
       city: "Tunis"
+    }
+  });
+
+  const demoConcerns = ["Anxiété", "Insomnie"].map((name) => {
+    const concernId = concernsByName.get(name);
+    if (!concernId) {
+      throw new Error(`Unknown demo preference concern: ${name}`);
+    }
+    return concernId;
+  });
+  const today = dateOffset(0);
+  const preferenceData = {
+    age: demoPatient.dateOfBirth
+      ? ageOnDate(demoPatient.dateOfBirth, today)
+      : null,
+    city: "Tunis",
+    budgetMin: "50.00",
+    budgetMax: "80.00",
+    preferredLanguage: Language.FR,
+    selectedAvailability: [AvailabilityPreference.MORNING]
+  };
+  await prisma.matchPreference.upsert({
+    where: { patientId: demoPatient.id },
+    update: {
+      ...preferenceData,
+      concerns: {
+        deleteMany: {},
+        create: demoConcerns.map((concernId) => ({ concernId }))
+      }
+    },
+    create: {
+      patientId: demoPatient.id,
+      ...preferenceData,
+      concerns: {
+        create: demoConcerns.map((concernId) => ({ concernId }))
+      }
     }
   });
 
