@@ -58,9 +58,9 @@ enum Language {
 }
 
 enum AvailabilityPreference {
-  MATIN
-  APRES_MIDI
-  SOIREE
+  MORNING
+  AFTERNOON
+  EVENING
   FLEXIBLE
 
   @@map("availability_preference")

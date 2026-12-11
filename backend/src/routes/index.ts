@@ -9,6 +9,7 @@ import concernsRouter from "../modules/concerns/concerns.routes";
 import ageGroupsRouter from "../modules/age-groups/age-groups.routes";
 import availabilitiesRouter from "../modules/availabilities/availabilities.routes";
 import appointmentsRouter from "../modules/appointments/appointments.routes";
+import matchingRouter from "../modules/matching/matching.routes";
 
 const router = Router();
 
@@ -21,6 +22,7 @@ router.use("/age-groups", ageGroupsRouter);
 router.use("/psychologists", psychologistsRouter);
 router.use("/availabilities", availabilitiesRouter);
 router.use("/appointments", appointmentsRouter);
+router.use("/matching", matchingRouter);
 router.use("/admin", adminRouter);
 
 export default router;
