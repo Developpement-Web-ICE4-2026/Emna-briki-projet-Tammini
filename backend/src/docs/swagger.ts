@@ -36,6 +36,10 @@ export const openApiSpec = swaggerJsdoc({
         name: "Tranches d'âge",
         description: "Référentiel des tranches d'âge.",
       },
+      {
+        name: "Disponibilités",
+        description: "Créneaux de consultation proposés par les psychologues.",
+      },
     ],
     servers: [
       {
@@ -346,6 +350,36 @@ export const openApiSpec = swaggerJsdoc({
               nullable: true,
               example: 17,
             },
+          },
+        },
+        Availability: {
+          type: "object",
+          required: ["id", "psychologistId", "date", "startTime", "endTime", "status"],
+          properties: {
+            id: { type: "string", example: "clx8k2j0a0000abcd1234efgh" },
+            psychologistId: { type: "string", example: "clx8k2j0a0000abcd1234efgi" },
+            date: { type: "string", format: "date", example: "2026-12-18" },
+            startTime: { type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", example: "09:00" },
+            endTime: { type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", example: "10:00" },
+            status: { type: "string", enum: ["AVAILABLE", "BOOKED"] },
+          },
+        },
+        AvailabilityInput: {
+          type: "object",
+          required: ["date", "startTime", "endTime"],
+          properties: {
+            date: { type: "string", format: "date", example: "2026-12-18" },
+            startTime: { type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", example: "09:00" },
+            endTime: { type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", example: "10:00" },
+          },
+        },
+        AvailabilityUpdateInput: {
+          type: "object",
+          minProperties: 1,
+          properties: {
+            date: { type: "string", format: "date", example: "2026-12-19" },
+            startTime: { type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", example: "10:00" },
+            endTime: { type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", example: "11:00" },
           },
         },
         PsychologistSearchItem: {
