@@ -45,6 +45,18 @@ export const openApiSpec = swaggerJsdoc({
         description: "Demandes et suivi des rendez-vous patient-psychologue.",
       },
       {
+        name: "Admin",
+        description: "Statistiques agrégées de la plateforme.",
+      },
+      {
+        name: "Reviews",
+        description: "Avis de patients après un rendez-vous terminé.",
+      },
+      {
+        name: "Favoris",
+        description: "Gestion privée des psychologues favoris des patients.",
+      },
+      {
         name: "Matching",
         description: "Préférences privées et recommandations de psychologues.",
       },
@@ -472,6 +484,162 @@ export const openApiSpec = swaggerJsdoc({
             totalPages: { type: "integer", example: 2 },
           },
         },
+        CreateReviewInput: {
+          type: "object",
+          required: ["appointmentId", "rating"],
+          properties: {
+            appointmentId: { type: "string", example: "clx8k2j0a0000abcd1234efgh" },
+            rating: { type: "integer", minimum: 1, maximum: 5, example: 5 },
+            comment: { type: "string", maxLength: 500, example: "Une expérience très positive." },
+          },
+        },
+        Review: {
+          type: "object",
+          required: ["id", "appointmentId", "rating", "comment", "isHidden", "createdAt"],
+          properties: {
+            id: { type: "string" },
+            appointmentId: { type: "string" },
+            rating: { type: "integer", minimum: 1, maximum: 5 },
+            comment: { type: "string", nullable: true },
+            isHidden: { type: "boolean" },
+            createdAt: { type: "string", format: "date-time" },
+          },
+        },
+        CreateFavoriteInput: {
+          type: "object",
+          required: ["psychologistId"],
+          properties: {
+            psychologistId: { type: "string", example: "clx8k2j0a0000abcd1234efgh" },
+          },
+        },
+        Favorite: {
+          type: "object",
+          required: ["id", "patientId", "psychologistId", "createdAt"],
+          properties: {
+            id: { type: "string" },
+            patientId: { type: "string" },
+            psychologistId: { type: "string" },
+            createdAt: { type: "string", format: "date-time" },
+          },
+        },
+        MyReview: {
+          allOf: [
+            { $ref: "#/components/schemas/Review" },
+            {
+              type: "object",
+              properties: {
+                appointmentDate: { type: "string", format: "date-time" },
+                appointmentStatus: { $ref: "#/components/schemas/AppointmentStatus" },
+                psychologist: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string" },
+                    firstName: { type: "string" },
+                    lastName: { type: "string" },
+                    city: { type: "string", nullable: true },
+                    photoUrl: { type: "string", format: "uri", nullable: true },
+                  },
+                },
+              },
+            },
+          ],
+        },
+        PsychologistReview: {
+          type: "object",
+          required: ["id", "appointmentId", "rating", "comment", "createdAt", "patientName", "appointmentDate"],
+          properties: {
+            id: { type: "string" },
+            appointmentId: { type: "string" },
+            rating: { type: "integer", minimum: 1, maximum: 5 },
+            comment: { type: "string", nullable: true },
+            createdAt: { type: "string", format: "date-time" },
+            patientName: { type: "string", example: "Nour P." },
+            appointmentDate: { type: "string", format: "date-time" },
+          },
+        },
+        PsychologistReviewPage: {
+          type: "object",
+          required: ["items", "meta"],
+          properties: {
+            items: {
+              type: "array",
+              items: { $ref: "#/components/schemas/PsychologistReview" },
+            },
+            meta: {
+              type: "object",
+              required: ["total", "page", "limit", "totalPages", "averageRating", "reviewCount"],
+              properties: {
+                total: { type: "integer" },
+                page: { type: "integer" },
+                limit: { type: "integer" },
+                totalPages: { type: "integer" },
+                averageRating: { type: "number", nullable: true },
+                reviewCount: { type: "integer" },
+              },
+            },
+            AdminStatistics: {
+              type: "object",
+              required: ["users", "psychologists", "appointments", "reviews"],
+              properties: {
+                users: {
+                  type: "object",
+                  required: ["total", "patients", "psychologists", "suspendedAccounts"],
+                  properties: {
+                    total: { type: "integer" },
+                    patients: { type: "integer" },
+                    psychologists: { type: "integer" },
+                    suspendedAccounts: { type: "integer" },
+                  },
+                },
+                psychologists: {
+                  type: "object",
+                  required: ["pending", "verified", "refused", "toComplete"],
+                  properties: {
+                    pending: { type: "integer" },
+                    verified: { type: "integer" },
+                    refused: { type: "integer" },
+                    toComplete: { type: "integer" },
+                  },
+                },
+                appointments: {
+                  type: "object",
+                  required: ["total", "byStatus"],
+                  properties: {
+                    total: { type: "integer" },
+                    byStatus: {
+                      type: "object",
+                      required: [
+                        "PENDING",
+                        "CONFIRMED",
+                        "REFUSED",
+                        "CANCELLED",
+                        "COMPLETED",
+                        "NO_SHOW",
+                      ],
+                      properties: {
+                        PENDING: { type: "integer" },
+                        CONFIRMED: { type: "integer" },
+                        REFUSED: { type: "integer" },
+                        CANCELLED: { type: "integer" },
+                        COMPLETED: { type: "integer" },
+                        NO_SHOW: { type: "integer" },
+                      },
+                    },
+                  },
+                },
+                reviews: {
+                  type: "object",
+                  required: ["totalVisible", "totalHidden", "averageRating"],
+                  properties: {
+                    totalVisible: { type: "integer" },
+                    totalHidden: { type: "integer" },
+                    averageRating: { type: "number", nullable: true },
+                  },
+                },
+              },
+            },
+          },
+        },
         PsychologistSearchItem: {
           type: "object",
           required: [
@@ -498,6 +666,18 @@ export const openApiSpec = swaggerJsdoc({
             averageRating: { type: "number", nullable: true },
             reviewCount: { type: "integer" },
           },
+        },
+        PsychologistFavoriteItem: {
+          allOf: [
+            { $ref: "#/components/schemas/PsychologistSearchItem" },
+            {
+              type: "object",
+              required: ["isFavorite"],
+              properties: {
+                isFavorite: { type: "boolean", example: true },
+              },
+            },
+          ],
         },
         PsychologistSearchResponse: {
           type: "object",
@@ -648,6 +828,7 @@ export const openApiSpec = swaggerJsdoc({
             },
             averageRating: { type: "number", nullable: true },
             reviewCount: { type: "integer" },
+            isFavorite: { type: "boolean", example: false },
           },
         },
         PsychologistOwnProfile: {

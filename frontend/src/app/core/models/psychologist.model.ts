@@ -32,6 +32,7 @@ export interface PsychologistProfile extends PsychologistSummary {
   diplomas: string | null;
   officeAddress: string | null;
   ageGroups: PsychologistAgeGroup[];
+  isFavorite: boolean;
 }
 
 export interface PsychologistOwnProfile {

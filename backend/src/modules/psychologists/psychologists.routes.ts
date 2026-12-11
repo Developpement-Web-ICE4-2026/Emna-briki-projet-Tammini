@@ -1,11 +1,17 @@
 import { Role } from "@prisma/client";
 import { Router } from "express";
-import { authenticate, authorize } from "../../middlewares/auth.middleware";
+import {
+  authenticate,
+  authorize,
+  optionalAuthenticate
+} from "../../middlewares/auth.middleware";
 import {
   validate,
   validateParams,
   validateQuery
 } from "../../middlewares/validate.middleware";
+import * as reviewsController from "../reviews/reviews.controller";
+import { reviewListQuerySchema } from "../reviews/reviews.schemas";
 import * as psychologistsController from "./psychologists.controller";
 import {
   psychologistIdParamsSchema,
@@ -51,6 +57,10 @@ const router = Router();
  *         name: priceMax
  *         schema: { type: number, example: 120 }
  *         description: Tarif maximum inclus.
+ *       - in: query
+ *         name: minRating
+ *         schema: { type: integer, minimum: 1, maximum: 5 }
+ *         description: Note moyenne minimale, calculée uniquement sur les avis visibles.
  *       - in: query
  *         name: search
  *         schema: { type: string, example: Amira }
@@ -249,11 +259,62 @@ router.patch(
 
 /**
  * @openapi
+ * /psychologists/{id}/reviews:
+ *   get:
+ *     tags: [Reviews]
+ *     summary: Consulter les avis publics d'un psychologue
+ *     description: Retourne les avis non masqués, du plus récent au plus ancien. Le patient est affiché avec son prénom et l'initiale de son nom uniquement.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Identifiant CUID du profil psychologue.
+ *         schema: { type: string, example: cm12345678901234567890123 }
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, minimum: 1, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, minimum: 1, maximum: 30, default: 10 }
+ *     responses:
+ *       200:
+ *         description: Avis publics paginés et statistiques calculées sur les avis visibles.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/PsychologistReviewPage' }
+ *       400:
+ *         description: Identifiant CUID ou paramètres de pagination invalides.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       404:
+ *         description: Profil inexistant, non vérifié ou associé à un compte inactif.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       500:
+ *         description: Erreur interne lors de la lecture des avis.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ */
+router.get(
+  "/:id/reviews",
+  validateParams(psychologistIdParamsSchema),
+  validateQuery(reviewListQuerySchema),
+  reviewsController.listForPsychologist
+);
+
+/**
+ * @openapi
  * /psychologists/{id}:
  *   get:
  *     tags: [Psychologues]
  *     summary: Consulter un profil public
- *     description: Retourne un profil vérifié et actif sans numéro d'enregistrement, adresse e-mail ni téléphone.
+ *     description: Retourne un profil vérifié et actif sans numéro d'enregistrement, adresse e-mail ni téléphone. Un token patient facultatif ajoute l'indicateur isFavorite.
+ *     security:
+ *       - bearerAuth: []
+ *       - {}
  *     parameters:
  *       - in: path
  *         name: id
@@ -271,6 +332,16 @@ router.patch(
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       401:
+ *         description: Le token facultatif fourni est invalide ou expiré.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       403:
+ *         description: Le compte authentifié est suspendu.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
  *       404:
  *         description: Profil inexistant, non vérifié ou associé à un compte inactif.
  *         content:
@@ -285,6 +356,7 @@ router.patch(
 router.get(
   "/:id",
   validateParams(psychologistIdParamsSchema),
+  optionalAuthenticate,
   psychologistsController.getPublic
 );
 

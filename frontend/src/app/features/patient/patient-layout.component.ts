@@ -38,6 +38,18 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
                 routerLinkActive="bg-soft-blue/60 text-ink"
                 ariaCurrentWhenActive="page"
               >Historique</a>
+              <a
+                class="whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium text-ink/75 hover:bg-beige/35"
+                routerLink="/patient/reviews"
+                routerLinkActive="bg-soft-blue/60 text-ink"
+                ariaCurrentWhenActive="page"
+              >Mes avis</a>
+              <a
+                class="whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium text-ink/75 hover:bg-beige/35"
+                routerLink="/patient/favorites"
+                routerLinkActive="bg-soft-blue/60 text-ink"
+                ariaCurrentWhenActive="page"
+              >Mes favoris</a>
             </nav>
           </aside>
           <section class="min-w-0"><router-outlet /></section>

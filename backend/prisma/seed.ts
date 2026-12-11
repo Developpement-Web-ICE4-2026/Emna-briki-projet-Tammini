@@ -551,16 +551,33 @@ async function seed(): Promise<void> {
     date: Date;
     hour: number;
     status: AppointmentStatus;
+    review?: { rating: number; comment: string | null; isHidden: boolean };
   }> = [
     {
       date: dateOffset(-3),
       hour: 9,
-      status: AppointmentStatus.COMPLETED
+      status: AppointmentStatus.COMPLETED,
+      review: {
+        rating: 5,
+        comment: "Une écoute attentive et un accompagnement très utile.",
+        isHidden: false
+      }
     },
     {
       date: dateOffset(-7),
       hour: 14,
-      status: AppointmentStatus.COMPLETED
+      status: AppointmentStatus.COMPLETED,
+      review: { rating: 4, comment: null, isHidden: false }
+    },
+    {
+      date: dateOffset(-14),
+      hour: 9,
+      status: AppointmentStatus.COMPLETED,
+      review: {
+        rating: 1,
+        comment: "Avis masqué de démonstration.",
+        isHidden: true
+      }
     },
     {
       date: dateOffset(-10),
@@ -600,12 +617,39 @@ async function seed(): Promise<void> {
   }
 
   for (const [index, appointment] of historicalAppointments.entries()) {
-    await upsertSeedAppointment({
+    const savedAppointment = await upsertSeedAppointment({
       patientId: demoPatient.id,
       psychologistId: primaryPsychologist.id,
       availabilityId: historicalAvailabilityIds[index],
       appointmentDate: tunisDateTime(appointment.date, appointment.hour),
       status: appointment.status
+    });
+
+    if (appointment.review) {
+      await prisma.review.upsert({
+        where: { appointmentId: savedAppointment.id },
+        update: appointment.review,
+        create: {
+          appointmentId: savedAppointment.id,
+          ...appointment.review
+        }
+      });
+    }
+  }
+
+  for (const psychologist of verifiedProfiles.slice(0, 2)) {
+    await prisma.favorite.upsert({
+      where: {
+        patientId_psychologistId: {
+          patientId: demoPatient.id,
+          psychologistId: psychologist.id
+        }
+      },
+      update: {},
+      create: {
+        patientId: demoPatient.id,
+        psychologistId: psychologist.id
+      }
     });
   }
 }

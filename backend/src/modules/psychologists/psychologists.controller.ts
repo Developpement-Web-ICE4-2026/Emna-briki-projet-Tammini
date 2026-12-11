@@ -1,3 +1,4 @@
+import { Role } from "@prisma/client";
 import { RequestHandler } from "express";
 import { AppError } from "../../utils/app-error";
 import * as psychologistsService from "./psychologists.service";
@@ -17,7 +18,10 @@ export const listPublic: RequestHandler = async (req, res, next) => {
 
 export const getPublic: RequestHandler = async (req, res, next) => {
   try {
-    res.json(await psychologistsService.getPublicPsychologist(req.params.id));
+    const patientId = req.user?.role === Role.PATIENT ? req.user.id : undefined;
+    res.json(
+      await psychologistsService.getPublicPsychologist(req.params.id, patientId)
+    );
   } catch (error) {
     next(error);
   }

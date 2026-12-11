@@ -1,11 +1,13 @@
 import { Component, input, output } from '@angular/core';
 import { PsychologistSummary } from '../../core/models/psychologist.model';
+import { FavoriteButtonComponent } from '../../shared/components/favorite-button/favorite-button.component';
+import { StarRatingComponent } from '../../shared/components/star-rating/star-rating.component';
 import { LanguagePipe } from '../../shared/pipes/language.pipe';
 import { TndPricePipe } from '../../shared/pipes/tnd-price.pipe';
 
 @Component({
   selector: 'app-psychologist-card',
-  imports: [LanguagePipe, TndPricePipe],
+  imports: [LanguagePipe, TndPricePipe, StarRatingComponent, FavoriteButtonComponent],
   template: `
     <article
       class="flex h-full min-w-0 flex-col rounded-2xl border border-ink/10 bg-white shadow-sm transition-transform motion-safe:hover:-translate-y-1 motion-reduce:transform-none motion-reduce:transition-none"
@@ -33,22 +35,28 @@ import { TndPricePipe } from '../../shared/pipes/tnd-price.pipe';
               <h2 class="min-w-0 break-words font-serif text-2xl font-medium leading-tight text-ink">
                 {{ fullName() }}
               </h2>
-              <span
-                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-sage/45 px-2.5 py-1 text-xs font-semibold text-ink"
-                aria-label="Profil vérifié"
-              >
-                <svg
-                  aria-hidden="true"
-                  class="h-3.5 w-3.5"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
+              <div class="flex shrink-0 items-center gap-2">
+                <app-favorite-button
+                  [psychologistId]="psychologist().id"
+                  [psychologistName]="fullName()"
+                />
+                <span
+                  class="inline-flex items-center gap-1 rounded-full bg-sage/45 px-2.5 py-1 text-xs font-semibold text-ink"
+                  aria-label="Profil vérifié"
                 >
-                  <path d="m3.5 8 3 3 6-6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                Vérifié
-              </span>
+                  <svg
+                    aria-hidden="true"
+                    class="h-3.5 w-3.5"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                  >
+                    <path d="m3.5 8 3 3 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  Vérifié
+                </span>
+              </div>
             </div>
 
             @if (score() !== null) {
@@ -61,6 +69,13 @@ import { TndPricePipe } from '../../shared/pipes/tnd-price.pipe';
             <p class="mt-2 break-words text-sm text-ink/70">
               {{ psychologist().city || 'Ville non renseignée' }}
             </p>
+            @if (psychologist().reviewCount > 0) {
+              <app-star-rating
+                class="mt-2 block"
+                [value]="psychologist().averageRating ?? 0"
+                [count]="psychologist().reviewCount"
+              />
+            }
           </div>
         </div>
 
