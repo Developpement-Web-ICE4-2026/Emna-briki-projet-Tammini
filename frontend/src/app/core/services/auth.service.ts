@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, of, tap } from 'rxjs';
+import { map, Observable, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse, LoginRequest, RegisterRequest } from '../models/auth.model';
 import { Role, User } from '../models/user.model';
@@ -18,11 +18,18 @@ export class AuthService {
 
   readonly currentUser = this._currentUser.asReadonly();
   readonly token = this._token.asReadonly();
-  readonly isAuthenticated = computed(() => this.token() !== null);
+  readonly isAuthenticated = computed(() => Boolean(this.token()?.trim()));
   readonly role = computed(() => this.currentUser()?.role ?? null);
 
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/login`, request).pipe(
+      map((response) => {
+        const token = response.token?.trim();
+        if (!token) {
+          throw new Error('La réponse de connexion ne contient pas de jeton valide.');
+        }
+        return { ...response, token };
+      }),
       tap(({ token, user }) => {
         this._token.set(token);
         this._currentUser.set(user);
@@ -86,7 +93,7 @@ export class AuthService {
 
   private readToken(): string | null {
     try {
-      return localStorage.getItem(TOKEN_KEY);
+      return localStorage.getItem(TOKEN_KEY)?.trim() || null;
     } catch {
       return null;
     }

@@ -202,6 +202,52 @@ function tunisDateTime(date: Date, hour: number): Date {
   );
 }
 
+async function upsertAvailability(input: {
+  psychologistId: string;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  status: AvailabilityStatus;
+}) {
+  const existing = await prisma.availability.findFirst({
+    where: {
+      psychologistId: input.psychologistId,
+      date: input.date,
+      startTime: input.startTime
+    }
+  });
+
+  if (existing) {
+    return prisma.availability.update({
+      where: { id: existing.id },
+      data: { endTime: input.endTime, status: input.status }
+    });
+  }
+
+  return prisma.availability.create({ data: input });
+}
+
+async function upsertSeedAppointment(input: {
+  patientId: string;
+  psychologistId: string;
+  availabilityId: string;
+  appointmentDate: Date;
+  status: AppointmentStatus;
+}) {
+  const existing = await prisma.appointment.findFirst({
+    where: { patientId: input.patientId, availabilityId: input.availabilityId }
+  });
+
+  if (existing) {
+    return prisma.appointment.update({
+      where: { id: existing.id },
+      data: input
+    });
+  }
+
+  return prisma.appointment.create({ data: input });
+}
+
 async function seed(): Promise<void> {
   for (const group of ageGroups) {
     await prisma.ageGroup.upsert({
@@ -263,11 +309,10 @@ async function seed(): Promise<void> {
 
   // All fictitious seed accounts use the plain password Password123!.
   const passwordHash = await bcrypt.hash("Password123!", 10);
-  const demoPatient = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { email: "admin@example.tn" },
     update: { firstName: "Admin", lastName: "Tammini", role: Role.ADMIN, status: AccountStatus.ACTIVE },
     create: {
-      id: "seed-admin",
       firstName: "Admin",
       lastName: "Tammini",
       email: "admin@example.tn",
@@ -276,11 +321,10 @@ async function seed(): Promise<void> {
     }
   });
 
-  await prisma.user.upsert({
+  const demoPatient = await prisma.user.upsert({
     where: { email: "patient@example.tn" },
     update: { firstName: "Nour", lastName: "Patient", role: Role.PATIENT, status: AccountStatus.ACTIVE },
     create: {
-      id: "seed-patient",
       firstName: "Nour",
       lastName: "Patient",
       email: "patient@example.tn",
@@ -305,7 +349,6 @@ async function seed(): Promise<void> {
         city: data.city
       },
       create: {
-        id: `seed-psychologist-${psychologistIndex + 1}`,
         firstName: data.firstName,
         lastName: data.lastName,
         email: data.email,
@@ -393,27 +436,15 @@ async function seed(): Promise<void> {
         const date = dateOffset(day);
         const hours = [9, 14, 18];
         for (const [part, hour] of hours.entries()) {
-          const slotNumber = (day - 1) * hours.length + part + 1;
-          const id = `seed-availability-${psychologistIndex + 1}-${slotNumber}`;
-          await prisma.availability.upsert({
-            where: { id },
-            update: {
-              date,
-              startTime: timeOfDay(hour),
-              endTime: timeOfDay(hour + 1),
-              status: AvailabilityStatus.AVAILABLE
-            },
-            create: {
-              id,
-              psychologistId: profile.id,
-              date,
-              startTime: timeOfDay(hour),
-              endTime: timeOfDay(hour + 1),
-              status: AvailabilityStatus.AVAILABLE
-            }
+          const availability = await upsertAvailability({
+            psychologistId: profile.id,
+            date,
+            startTime: timeOfDay(hour),
+            endTime: timeOfDay(hour + 1),
+            status: AvailabilityStatus.AVAILABLE
           });
           if (psychologistIndex === 0) {
-            firstVerifiedSchedule.push({ id, date, hour });
+            firstVerifiedSchedule.push({ id: availability.id, date, hour });
           }
         }
       }
@@ -425,79 +456,58 @@ async function seed(): Promise<void> {
     throw new Error("At least one verified demo psychologist is required for appointment seeds.");
   }
 
-  const futureAppointment = (
-    id: string,
-    status: AppointmentStatus,
-    slotIndex: number
-  ) => {
+  const futureAppointment = (status: AppointmentStatus, slotIndex: number) => {
     const slot = firstVerifiedSchedule[slotIndex];
     if (!slot) {
       throw new Error(`Missing future demo slot at index ${slotIndex}.`);
     }
-    return { id, availabilityId: slot.id, date: slot.date, hour: slot.hour, status };
+    return { availabilityId: slot.id, date: slot.date, hour: slot.hour, status };
   };
 
   const seededAppointments: Array<{
-    id: string;
     availabilityId: string;
     date: Date;
     hour: number;
     status: AppointmentStatus;
   }> = [
-    futureAppointment("seed-appointment-pending", AppointmentStatus.PENDING, 0),
-    futureAppointment("seed-appointment-confirmed", AppointmentStatus.CONFIRMED, 4),
-    futureAppointment("seed-appointment-refused", AppointmentStatus.REFUSED, 8),
-    futureAppointment("seed-appointment-cancelled", AppointmentStatus.CANCELLED, 9)
+    futureAppointment(AppointmentStatus.PENDING, 0),
+    futureAppointment(AppointmentStatus.CONFIRMED, 4),
+    futureAppointment(AppointmentStatus.REFUSED, 8),
+    futureAppointment(AppointmentStatus.CANCELLED, 9)
   ];
 
   const historicalAppointments: Array<{
-    id: string;
-    slotId: string;
     date: Date;
     hour: number;
     status: AppointmentStatus;
   }> = [
     {
-      id: "seed-appointment-completed-1",
-      slotId: "seed-availability-history-1",
       date: dateOffset(-3),
       hour: 9,
       status: AppointmentStatus.COMPLETED
     },
     {
-      id: "seed-appointment-completed-2",
-      slotId: "seed-availability-history-2",
       date: dateOffset(-7),
       hour: 14,
       status: AppointmentStatus.COMPLETED
     },
     {
-      id: "seed-appointment-no-show",
-      slotId: "seed-availability-history-3",
       date: dateOffset(-10),
       hour: 18,
       status: AppointmentStatus.NO_SHOW
     }
   ];
 
+  const historicalAvailabilityIds: string[] = [];
   for (const appointment of historicalAppointments) {
-    await prisma.availability.upsert({
-      where: { id: appointment.slotId },
-      update: {
-        date: appointment.date,
-        startTime: timeOfDay(appointment.hour),
-        endTime: timeOfDay(appointment.hour + 1),
-        status: AvailabilityStatus.BOOKED
-      },
-      create: {
-        id: appointment.slotId,
-        psychologistId: primaryPsychologist.id,
-        date: appointment.date,
-        startTime: timeOfDay(appointment.hour),
-        endTime: timeOfDay(appointment.hour + 1),
-        status: AvailabilityStatus.BOOKED
-      }
+    const availability = await upsertAvailability({
+      psychologistId: primaryPsychologist.id,
+      date: appointment.date,
+      startTime: timeOfDay(appointment.hour),
+      endTime: timeOfDay(appointment.hour + 1),
+      status: AvailabilityStatus.BOOKED
     });
+    historicalAvailabilityIds.push(availability.id);
   }
 
   for (const appointment of seededAppointments) {
@@ -509,44 +519,22 @@ async function seed(): Promise<void> {
           : AvailabilityStatus.AVAILABLE
       }
     });
-    await prisma.appointment.upsert({
-      where: { id: appointment.id },
-      update: {
-        patientId: demoPatient.id,
-        psychologistId: primaryPsychologist.id,
-        availabilityId: availability.id,
-        appointmentDate: tunisDateTime(appointment.date, appointment.hour),
-        status: appointment.status
-      },
-      create: {
-        id: appointment.id,
-        patientId: demoPatient.id,
-        psychologistId: primaryPsychologist.id,
-        availabilityId: availability.id,
-        appointmentDate: tunisDateTime(appointment.date, appointment.hour),
-        status: appointment.status
-      }
+    await upsertSeedAppointment({
+      patientId: demoPatient.id,
+      psychologistId: primaryPsychologist.id,
+      availabilityId: availability.id,
+      appointmentDate: tunisDateTime(appointment.date, appointment.hour),
+      status: appointment.status
     });
   }
 
-  for (const appointment of historicalAppointments) {
-    await prisma.appointment.upsert({
-      where: { id: appointment.id },
-      update: {
-        patientId: demoPatient.id,
-        psychologistId: primaryPsychologist.id,
-        availabilityId: appointment.slotId,
-        appointmentDate: tunisDateTime(appointment.date, appointment.hour),
-        status: appointment.status
-      },
-      create: {
-        id: appointment.id,
-        patientId: demoPatient.id,
-        psychologistId: primaryPsychologist.id,
-        availabilityId: appointment.slotId,
-        appointmentDate: tunisDateTime(appointment.date, appointment.hour),
-        status: appointment.status
-      }
+  for (const [index, appointment] of historicalAppointments.entries()) {
+    await upsertSeedAppointment({
+      patientId: demoPatient.id,
+      psychologistId: primaryPsychologist.id,
+      availabilityId: historicalAvailabilityIds[index],
+      appointmentDate: tunisDateTime(appointment.date, appointment.hour),
+      status: appointment.status
     });
   }
 }
