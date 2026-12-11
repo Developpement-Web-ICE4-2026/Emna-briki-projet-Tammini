@@ -25,6 +25,7 @@ import { PsychologistRequestsPageComponent } from './features/psychologist/psych
 import { PsychologistCalendarPageComponent } from './features/psychologist/psychologist-calendar-page.component';
 import { PsychologistHistoryPageComponent } from './features/psychologist/psychologist-history-page.component';
 import { MatchingPageComponent } from './features/patient/matching-page.component';
+import { MatchingResultsPageComponent } from './features/patient/matching-results-page.component';
 
 const authPageMatcher: UrlMatcher = (segments) => {
   const isAuthPath =
@@ -41,9 +42,12 @@ export const routes: Routes = [
   { path: 'home', component: HomeComponent },
   {
     path: 'matching',
-    component: MatchingPageComponent,
     canActivate: [authGuard, roleGuard],
     data: { roles: ['PATIENT'] },
+    children: [
+      { path: '', component: MatchingPageComponent, pathMatch: 'full' },
+      { path: 'results', component: MatchingResultsPageComponent },
+    ],
   },
   { path: 'psychologists/:id', component: PsychologistProfilePageComponent },
   { path: 'psychologists', component: PsychologistsPageComponent },

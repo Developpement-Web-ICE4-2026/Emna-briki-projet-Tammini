@@ -49,6 +49,13 @@ import { TndPricePipe } from '../../shared/pipes/tnd-price.pipe';
           </span>
         </div>
 
+        @if (score() !== null) {
+          <span
+            class="mt-3 w-fit rounded-full bg-lavender/55 px-3 py-1 text-sm font-semibold text-ink"
+            [attr.aria-label]="'Compatibilité avec vos critères : ' + score() + ' %'"
+          >{{ score() }} % de compatibilité</span>
+        }
+
         <p class="mt-2 text-sm text-ink/70">
           {{ psychologist().city || 'Ville non renseignée' }}
         </p>
@@ -66,6 +73,17 @@ import { TndPricePipe } from '../../shared/pipes/tnd-price.pipe';
         <p class="mt-4 text-sm leading-6 text-ink/70">
           {{ psychologist().languages | language }}
         </p>
+
+        @if (reasons().length > 0) {
+          <section class="mt-4" aria-label="Pourquoi ce profil ?">
+            <h3 class="text-sm font-semibold text-ink">Pourquoi ce profil ?</h3>
+            <ul class="mt-2 space-y-1 text-sm text-ink/70">
+              @for (reason of reasons(); track reason) {
+                <li>{{ reason }}</li>
+              }
+            </ul>
+          </section>
+        }
 
         <div class="mt-auto flex items-end justify-between gap-3 pt-5">
           <p>
@@ -88,6 +106,8 @@ import { TndPricePipe } from '../../shared/pipes/tnd-price.pipe';
 })
 export class PsychologistCardComponent {
   readonly psychologist = input.required<PsychologistSummary>();
+  readonly score = input<number | null>(null);
+  readonly reasons = input<string[]>([]);
   readonly viewProfile = output<string>();
 
   fullName(): string {

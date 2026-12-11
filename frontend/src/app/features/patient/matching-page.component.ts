@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   AbstractControl,
   FormControl,
@@ -70,7 +71,7 @@ const budgetValidator: ValidatorFn = (control: AbstractControl): ValidationError
 
 @Component({
   selector: 'app-matching-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   template: `
     <main class="space-y-6">
       <header>
@@ -89,6 +90,9 @@ const budgetValidator: ValidatorFn = (control: AbstractControl): ValidationError
       @if (saved()) {
         <p class="rounded-xl border border-sage/60 bg-sage/25 px-4 py-3 text-sm text-ink" role="status">
           Vos réponses sont enregistrées. Vous pourrez les modifier à tout moment.
+          <a class="ml-1 font-semibold underline underline-offset-2" routerLink="/matching/results">
+            Voir les profils qui vous correspondent
+          </a>
         </p>
       }
 
