@@ -16,6 +16,16 @@ export const create: RequestHandler = async (req, res, next) => {
   }
 };
 
+export const remove: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.user) throw new AppError(401, "Authentification requise.");
+    await service.deleteReview(req.user.id, req.params.id);
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const listMine: RequestHandler = async (req, res, next) => {
   try {
     if (!req.user) throw new AppError(401, "Authentification requise.");

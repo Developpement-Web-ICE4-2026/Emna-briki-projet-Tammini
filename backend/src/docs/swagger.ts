@@ -45,7 +45,7 @@ export const openApiSpec = swaggerJsdoc({
         description: "Demandes et suivi des rendez-vous patient-psychologue.",
       },
       {
-        name: "Avis",
+        name: "Reviews",
         description: "Avis de patients après un rendez-vous terminé.",
       },
       {

@@ -261,7 +261,7 @@ router.patch(
  * @openapi
  * /psychologists/{id}/reviews:
  *   get:
- *     tags: [Avis]
+ *     tags: [Reviews]
  *     summary: Consulter les avis publics d'un psychologue
  *     description: Retourne les avis non masqués, du plus récent au plus ancien. Le patient est affiché avec son prénom et l'initiale de son nom uniquement.
  *     parameters:

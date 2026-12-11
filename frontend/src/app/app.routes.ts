@@ -27,6 +27,9 @@ import { PsychologistHistoryPageComponent } from './features/psychologist/psycho
 import { MatchingPageComponent } from './features/patient/matching-page.component';
 import { MatchingResultsPageComponent } from './features/patient/matching-results-page.component';
 import { MatchingLayoutComponent } from './features/patient/matching-layout.component';
+import { PatientReviewsPageComponent } from './features/patient/patient-reviews-page.component';
+import { PsychologistReviewsPageComponent } from './features/psychologist/psychologist-reviews-page.component';
+import { PatientFavoritesPageComponent } from './features/patient/patient-favorites-page.component';
 
 const authPageMatcher: UrlMatcher = (segments) => {
   const isAuthPath =
@@ -72,6 +75,8 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: PatientDashboardComponent },
       { path: 'appointments', component: PatientAppointmentsPageComponent },
+      { path: 'reviews', component: PatientReviewsPageComponent },
+      { path: 'favorites', component: PatientFavoritesPageComponent },
       {
         path: 'history',
         component: PatientAppointmentsPageComponent,
@@ -91,6 +96,7 @@ export const routes: Routes = [
       { path: 'requests', component: PsychologistRequestsPageComponent },
       { path: 'calendar', component: PsychologistCalendarPageComponent },
       { path: 'history', component: PsychologistHistoryPageComponent },
+      { path: 'reviews', component: PsychologistReviewsPageComponent },
       {
         path: 'profile',
         component: PsychologistProfileEditorComponent,

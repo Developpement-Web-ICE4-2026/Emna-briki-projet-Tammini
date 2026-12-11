@@ -1,9 +1,17 @@
 import { Role } from "@prisma/client";
 import { Router } from "express";
 import { authenticate, authorize } from "../../middlewares/auth.middleware";
-import { validate, validateQuery } from "../../middlewares/validate.middleware";
+import {
+  validate,
+  validateParams,
+  validateQuery,
+} from "../../middlewares/validate.middleware";
 import * as controller from "./reviews.controller";
-import { createReviewSchema, reviewListQuerySchema } from "./reviews.schemas";
+import {
+  createReviewSchema,
+  reviewListQuerySchema,
+  reviewParamsSchema,
+} from "./reviews.schemas";
 
 const router = Router();
 
@@ -11,7 +19,7 @@ const router = Router();
  * @openapi
  * /reviews:
  *   post:
- *     tags: [Avis]
+ *     tags: [Reviews]
  *     summary: Publier un avis après un rendez-vous terminé
  *     description: Le patient et le psychologue sont déduits du rendez-vous; un seul avis est autorisé par rendez-vous.
  *     security:
@@ -74,7 +82,7 @@ router.post(
  * @openapi
  * /reviews/mine:
  *   get:
- *     tags: [Avis]
+ *     tags: [Reviews]
  *     summary: Consulter mes avis
  *     description: Retourne les avis déposés par le patient authentifié, y compris leur statut de modération.
  *     security:
@@ -114,7 +122,7 @@ router.get(
  * @openapi
  * /reviews/received:
  *   get:
- *     tags: [Avis]
+ *     tags: [Reviews]
  *     summary: Consulter les avis reçus
  *     description: Retourne les avis visibles du psychologue authentifié, avec les patients anonymisés.
  *     security:
@@ -164,6 +172,58 @@ router.get(
   authorize(Role.PSYCHOLOGIST),
   validateQuery(reviewListQuerySchema),
   controller.listReceived,
+);
+
+/**
+ * @openapi
+ * /reviews/{id}:
+ *   delete:
+ *     tags: [Reviews]
+ *     summary: Supprimer mon avis
+ *     description: Supprime définitivement un avis appartenant au patient authentifié. Un avis masqué par la modération ne peut pas être supprimé.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Identifiant CUID de l'avis.
+ *         schema: { type: string, example: clx8k2j0a0000abcd1234efgh }
+ *     responses:
+ *       204:
+ *         description: Avis supprimé sans contenu de réponse.
+ *       400:
+ *         description: Identifiant d'avis invalide.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       401:
+ *         description: Authentification requise ou invalide.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       403:
+ *         description: L'avis appartient à un autre patient, le compte n'est pas patient ou l'avis a été masqué par la modération.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       404:
+ *         description: Avis introuvable.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ *       500:
+ *         description: Erreur interne lors de la suppression de l'avis.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ErrorResponse' }
+ */
+router.delete(
+  "/:id",
+  authenticate,
+  authorize(Role.PATIENT),
+  validateParams(reviewParamsSchema),
+  controller.remove,
 );
 
 export default router;

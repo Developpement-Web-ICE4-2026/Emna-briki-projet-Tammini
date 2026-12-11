@@ -1,12 +1,14 @@
 import { DatePipe, NgClass } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { Role } from '../../../core/models/user.model';
 import { Appointment } from '../../../core/models/appointment.model';
+import { Review } from '../../../core/models/review.model';
+import { ReviewComponent } from '../review/review.component';
 import { AppointmentStatusPipe } from '../../pipes/appointment-status.pipe';
 
 @Component({
   selector: 'app-appointment-card',
-  imports: [DatePipe, NgClass, AppointmentStatusPipe],
+  imports: [DatePipe, NgClass, AppointmentStatusPipe, ReviewComponent],
   template: `
     @let item = appointment();
     @let state = item.status | appointmentStatus;
@@ -79,19 +81,51 @@ import { AppointmentStatusPipe } from '../../pipes/appointment-status.pipe';
           (click)="cancelled.emit(item)"
         >Annuler le rendez-vous</button>
       }
+      @if (viewerRole() === 'PATIENT' && item.status === 'COMPLETED') {
+        @if (reviewed() || reviewPublished()) {
+          <p class="mt-4 rounded-lg bg-sage/30 px-3 py-2 text-sm font-semibold text-ink" role="status">
+            Avis publié
+          </p>
+        } @else if (reviewStatusLoaded()) {
+          <button
+            class="mt-4 rounded-xl border border-primary px-4 py-2.5 text-sm font-semibold text-ink hover:bg-soft-blue/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            type="button"
+            [attr.aria-expanded]="reviewFormOpen()"
+            (click)="reviewFormOpen.update((open) => !open)"
+          >{{ reviewFormOpen() ? 'Fermer le formulaire' : 'Laisser un avis' }}</button>
+          @if (reviewFormOpen()) {
+            <app-review
+              [appointmentId]="item.id"
+              (submitted)="onReviewSubmitted($event)"
+              (cancelled)="reviewFormOpen.set(false)"
+            />
+          }
+        }
+      }
     </article>
   `,
 })
 export class AppointmentCardComponent {
   readonly appointment = input.required<Appointment>();
   readonly viewerRole = input.required<Role>();
+  readonly reviewed = input(false);
+  readonly reviewStatusLoaded = input(true);
   readonly confirmed = output<Appointment>();
   readonly refused = output<Appointment>();
   readonly cancelled = output<Appointment>();
   readonly completed = output<Appointment>();
   readonly noShow = output<Appointment>();
+  readonly reviewSubmitted = output<Review>();
+  readonly reviewFormOpen = signal(false);
+  readonly reviewPublished = signal(false);
 
   hasStarted(appointment: Appointment): boolean {
     return new Date(appointment.appointmentDate).getTime() <= Date.now();
+  }
+
+  onReviewSubmitted(review: Review): void {
+    this.reviewPublished.set(true);
+    this.reviewFormOpen.set(false);
+    this.reviewSubmitted.emit(review);
   }
 }

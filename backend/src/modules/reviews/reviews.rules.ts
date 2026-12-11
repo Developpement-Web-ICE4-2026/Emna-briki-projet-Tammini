@@ -6,6 +6,29 @@ export interface ReviewableAppointment {
   status: AppointmentStatus;
 }
 
+export interface DeletableReview {
+  isHidden: boolean;
+  appointment: { patientId: string };
+}
+
+export function assertReviewCanBeDeleted(
+  review: DeletableReview | null,
+  patientId: string,
+): asserts review is DeletableReview {
+  if (!review) {
+    throw new AppError(404, "Avis introuvable.");
+  }
+  if (review.appointment.patientId !== patientId) {
+    throw new AppError(403, "Vous ne pouvez supprimer que vos propres avis.");
+  }
+  if (review.isHidden) {
+    throw new AppError(
+      403,
+      "Cet avis a été masqué par la modération et ne peut pas être supprimé.",
+    );
+  }
+}
+
 export function assertOwnCompletedAppointment(
   appointment: ReviewableAppointment | null,
   patientId: string,

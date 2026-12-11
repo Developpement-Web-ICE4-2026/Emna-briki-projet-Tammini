@@ -2,8 +2,10 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Appointment } from '../../core/models/appointment.model';
+import { Review } from '../../core/models/review.model';
 import { AppointmentService } from '../../core/services/appointment.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ReviewService } from '../../core/services/review.service';
 import { AppointmentCardComponent } from '../../shared/components/appointment-card/appointment-card.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { apiErrorMessage } from '../../shared/utils/api-error-message';
@@ -46,6 +48,16 @@ const activeStatuses = new Set(['PENDING', 'CONFIRMED']);
           {{ error() }}
         </p>
       }
+      @if (reviews.mineError(); as reviewError) {
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blush bg-blush/30 px-4 py-3 text-sm text-ink" role="alert">
+          <p>{{ reviewError }}</p>
+          <button
+            class="rounded-lg border border-ink/20 bg-white px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-primary"
+            type="button"
+            (click)="loadMyReviews()"
+          >Réessayer</button>
+        </div>
+      }
 
       @if (loading()) {
         <p class="rounded-2xl bg-white p-8 text-center text-sm text-ink/65 shadow-sm" role="status">
@@ -74,7 +86,10 @@ const activeStatuses = new Set(['PENDING', 'CONFIRMED']);
             <app-appointment-card
               [appointment]="appointment"
               viewerRole="PATIENT"
+              [reviewed]="reviewedAppointmentIds().has(appointment.id)"
+              [reviewStatusLoaded]="reviewStatusLoaded()"
               (cancelled)="requestCancel($event)"
+              (reviewSubmitted)="onReviewSubmitted($event)"
             />
           }
         </section>
@@ -96,9 +111,12 @@ export class PatientAppointmentsPageComponent {
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
   readonly appointments = inject(AppointmentService);
+  readonly reviews = inject(ReviewService);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly allAppointments = signal<Appointment[]>([]);
+  readonly reviewedAppointmentIds = signal(new Set<string>());
+  readonly reviewStatusLoaded = signal(false);
   readonly pendingCancellation = signal<Appointment | null>(null);
   readonly activeTab = signal<AppointmentTab>(
     this.route.snapshot.data['history'] === true ? 'history' : 'upcoming',
@@ -117,6 +135,26 @@ export class PatientAppointmentsPageComponent {
       this.activeTab.set(data['history'] === true ? 'history' : 'upcoming');
     });
     this.loadAppointments();
+    this.loadMyReviews();
+  }
+
+  loadMyReviews(): void {
+    this.reviewStatusLoaded.set(false);
+    this.reviews
+      .loadMine()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (items) => {
+          this.reviewedAppointmentIds.set(new Set(items.map((review) => review.appointmentId)));
+          this.reviewStatusLoaded.set(true);
+        },
+        error: () => this.reviewStatusLoaded.set(false),
+      });
+  }
+
+  onReviewSubmitted(review: Review): void {
+    this.reviewedAppointmentIds.update((ids) => new Set([...ids, review.appointmentId]));
+    this.notifications.show('Votre avis a été publié.');
   }
 
   requestCancel(appointment: Appointment): void {

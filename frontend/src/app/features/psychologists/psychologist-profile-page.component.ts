@@ -7,8 +7,11 @@ import { AppointmentService } from '../../core/services/appointment.service';
 import { AvailabilityService } from '../../core/services/availability.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ReviewService } from '../../core/services/review.service';
 import { PsychologistService } from '../../core/services/psychologist.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { FavoriteButtonComponent } from '../../shared/components/favorite-button/favorite-button.component';
+import { StarRatingComponent } from '../../shared/components/star-rating/star-rating.component';
 import { LanguagePipe } from '../../shared/pipes/language.pipe';
 import { TndPricePipe } from '../../shared/pipes/tnd-price.pipe';
 import { apiErrorMessage } from '../../shared/utils/api-error-message';
@@ -21,7 +24,14 @@ interface AvailabilityDay {
 
 @Component({
   selector: 'app-psychologist-profile-page',
-  imports: [RouterLink, LanguagePipe, TndPricePipe, ConfirmDialogComponent],
+  imports: [
+    RouterLink,
+    LanguagePipe,
+    TndPricePipe,
+    ConfirmDialogComponent,
+    FavoriteButtonComponent,
+    StarRatingComponent,
+  ],
   template: `
     <main class="min-h-[65vh] bg-[#F7F2EA] px-5 py-10 md:px-8 md:py-14">
       <div class="mx-auto max-w-5xl">
@@ -104,7 +114,22 @@ interface AvailabilityDay {
                 <h1 class="mt-4 font-serif text-4xl font-medium leading-tight text-ink">
                   {{ profile.firstName }} {{ profile.lastName }}
                 </h1>
-                <p class="mt-2 text-ink/70">{{ profile.city || 'Ville non renseignée' }}</p>
+                @if (profile.reviewCount > 0) {
+                  <app-star-rating
+                    class="mt-2 block"
+                    [value]="profile.averageRating ?? 0"
+                    [count]="profile.reviewCount"
+                  />
+                } @else {
+                  <p class="mt-2 text-sm text-ink/60">Aucun avis pour le moment.</p>
+                }
+                <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
+                  <p class="text-ink/70">{{ profile.city || 'Ville non renseignée' }}</p>
+                  <app-favorite-button
+                    [psychologistId]="profile.id"
+                    [psychologistName]="profile.firstName + ' ' + profile.lastName"
+                  />
+                </div>
                 <p class="mt-1 text-sm leading-6 text-ink/70">
                   {{ profile.officeAddress || 'Adresse du cabinet non renseignée' }}
                 </p>
@@ -216,6 +241,68 @@ interface AvailabilityDay {
           </article>
 
           <section
+            class="mt-8 scroll-mt-8 rounded-2xl border border-ink/10 bg-white p-5 shadow-sm sm:p-8"
+            aria-labelledby="profile-reviews-heading"
+          >
+            <header>
+              <p class="text-xs font-semibold tracking-[0.16em] text-primary">TÉMOIGNAGES</p>
+              <h2 id="profile-reviews-heading" class="mt-2 font-serif text-3xl font-medium text-ink">
+                Avis des patients
+              </h2>
+            </header>
+
+            @if (reviews.publicError()) {
+              <div class="mt-5 rounded-xl border border-blush bg-blush/25 p-4" role="alert">
+                <p class="text-sm text-ink">{{ reviews.publicError() }}</p>
+                <button
+                  class="mt-3 rounded-lg border border-ink/20 px-3 py-2 text-sm font-semibold text-ink hover:bg-white focus-visible:outline-2 focus-visible:outline-primary"
+                  type="button"
+                  (click)="reloadReviews()"
+                >Réessayer</button>
+              </div>
+            }
+
+            @if (reviews.publicLoading() && !reviews.publicReviews()) {
+              <p class="mt-5 rounded-xl bg-[#F7F2EA] p-5 text-sm text-ink/70" role="status">
+                Chargement des avis…
+              </p>
+            } @else if (reviews.publicReviews(); as reviewPage) {
+              @if (reviewPage.items.length === 0) {
+                <p class="mt-5 rounded-xl bg-[#F7F2EA] p-5 text-sm leading-6 text-ink/70">
+                  Aucun avis n'a encore été publié pour ce profil.
+                </p>
+              } @else {
+                <div class="mt-5 space-y-4">
+                  @for (review of reviewPage.items; track review.id) {
+                    <article class="border-t border-ink/10 pt-4">
+                      <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h3 class="font-semibold text-ink">{{ review.patientName }}</h3>
+                          <app-star-rating class="mt-1 block" [value]="review.rating" />
+                        </div>
+                        <p class="text-sm text-ink/60">{{ formatReviewDate(review.createdAt) }}</p>
+                      </div>
+                      @if (review.comment) {
+                        <p class="mt-3 whitespace-pre-line text-sm leading-6 text-ink/75">
+                          {{ review.comment }}
+                        </p>
+                      }
+                    </article>
+                  }
+                </div>
+                @if (reviewPage.meta.page < reviewPage.meta.totalPages) {
+                  <button
+                    class="mt-5 rounded-xl border border-primary px-4 py-2.5 text-sm font-semibold text-ink hover:bg-soft-blue/35 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
+                    type="button"
+                    [disabled]="reviews.publicLoading()"
+                    (click)="loadMoreReviews(reviewPage.meta.page + 1)"
+                  >{{ reviews.publicLoading() ? 'Chargement…' : 'Voir plus' }}</button>
+                }
+              }
+            }
+          </section>
+
+          <section
             id="available-slots"
             class="mt-8 scroll-mt-8 rounded-2xl border border-ink/10 bg-white p-5 shadow-sm sm:p-8"
             aria-labelledby="available-slots-heading"
@@ -317,6 +404,7 @@ export class PsychologistProfilePageComponent {
   readonly availabilityService = inject(AvailabilityService);
   readonly appointments = inject(AppointmentService);
   readonly auth = inject(AuthService);
+  readonly reviews = inject(ReviewService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
@@ -355,12 +443,32 @@ export class PsychologistProfilePageComponent {
         distinctUntilChanged(),
         map((id) => {
           this.loadSlots(id);
+          this.loadReviews(id);
           return id;
         }),
         switchMap((id) => this.psychologists.getById(id).pipe(catchError(() => EMPTY))),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
+  }
+
+  reloadReviews(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) this.loadReviews(id);
+  }
+
+  loadMoreReviews(page: number): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) this.loadReviews(id, page, true);
+  }
+
+  formatReviewDate(value: string): string {
+    return new Intl.DateTimeFormat('fr-TN', {
+      timeZone: 'Africa/Tunis',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(value));
   }
 
   startBooking(): void {
@@ -436,6 +544,13 @@ export class PsychologistProfilePageComponent {
           this.slotsError.set(true);
         },
       });
+  }
+
+  private loadReviews(psychologistId: string, page = 1, append = false): void {
+    this.reviews
+      .loadForPsychologist(psychologistId, page, append)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
   private formatDay(date: string): string {

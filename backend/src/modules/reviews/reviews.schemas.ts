@@ -13,6 +13,10 @@ export const createReviewSchema = z.object({
   comment: z.string().trim().max(500).optional(),
 });
 
+export const reviewParamsSchema = z.object({
+  id: z.string().cuid(),
+});
+
 export const reviewListQuerySchema = z.object({
   page: pageSchema,
   limit: limitSchema,

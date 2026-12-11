@@ -8,6 +8,7 @@ import { prisma } from "../../config/prisma";
 import { AppError } from "../../utils/app-error";
 import { ReviewListQuery } from "./reviews.schemas";
 import {
+  assertReviewCanBeDeleted,
   assertOwnCompletedAppointment,
   assertReviewDoesNotExist,
 } from "./reviews.rules";
@@ -134,6 +135,30 @@ export async function createReview(
       error.code === "P2002"
     ) {
       throw new AppError(409, "Vous avez déjà laissé un avis pour ce rendez-vous.");
+    }
+    throw error;
+  }
+}
+
+export async function deleteReview(patientId: string, reviewId: string): Promise<void> {
+  const review = await prisma.review.findUnique({
+    where: { id: reviewId },
+    select: {
+      isHidden: true,
+      appointment: { select: { patientId: true } },
+    },
+  });
+  assertReviewCanBeDeleted(review, patientId);
+
+  // Ratings are aggregated from visible reviews at read time, so deletion updates the next read automatically.
+  try {
+    await prisma.review.delete({ where: { id: reviewId } });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      throw new AppError(404, "Avis introuvable.");
     }
     throw error;
   }

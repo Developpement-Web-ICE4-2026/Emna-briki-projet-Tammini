@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { AppointmentStatus } from "@prisma/client";
 import { describe, it } from "node:test";
-import { createReviewSchema, reviewListQuerySchema } from "../src/modules/reviews/reviews.schemas";
 import {
+  createReviewSchema,
+  reviewListQuerySchema,
+  reviewParamsSchema,
+} from "../src/modules/reviews/reviews.schemas";
+import {
+  assertReviewCanBeDeleted,
   assertOwnCompletedAppointment,
   assertReviewDoesNotExist,
 } from "../src/modules/reviews/reviews.rules";
@@ -37,6 +42,11 @@ describe("review validation", () => {
   it("defaults pagination and caps page size at 30", () => {
     assert.deepEqual(reviewListQuerySchema.parse({}), { page: "1", limit: "10" });
     assert.equal(reviewListQuerySchema.safeParse({ limit: "31" }).success, false);
+  });
+
+  it("accepts only CUID review ids for deletion", () => {
+    assert.equal(reviewParamsSchema.safeParse({ id: appointmentId }).success, true);
+    assert.equal(reviewParamsSchema.safeParse({ id: "invalid" }).success, false);
   });
 });
 
@@ -82,5 +92,37 @@ describe("review business rules", () => {
       averageRating: 4.5,
       reviewCount: 2,
     });
+  });
+
+  it("allows only the owner to delete a visible review", () => {
+    assert.doesNotThrow(() =>
+      assertReviewCanBeDeleted(
+        { isHidden: false, appointment: { patientId: "patient-1" } },
+        "patient-1",
+      ),
+    );
+    assert.throws(
+      () =>
+        assertReviewCanBeDeleted(
+          { isHidden: false, appointment: { patientId: "patient-2" } },
+          "patient-1",
+        ),
+      (error: unknown) => error instanceof AppError && error.statusCode === 403,
+    );
+    assert.throws(
+      () =>
+        assertReviewCanBeDeleted(
+          { isHidden: true, appointment: { patientId: "patient-1" } },
+          "patient-1",
+        ),
+      (error: unknown) =>
+        error instanceof AppError &&
+        error.statusCode === 403 &&
+        error.message.includes("masqué"),
+    );
+    assert.throws(
+      () => assertReviewCanBeDeleted(null, "patient-1"),
+      (error: unknown) => error instanceof AppError && error.statusCode === 404,
+    );
   });
 });
