@@ -10,6 +10,10 @@ import {
   PsychologistListQuery,
   UpdatePsychologistProfileInput
 } from "./psychologists.schemas";
+import {
+  roundAverageRating,
+  summarizeReviewGroups
+} from "../reviews/reviews.rating";
 
 export const psychologistProfileInclude = {
   user: {
@@ -32,6 +36,74 @@ export const psychologistProfileInclude = {
   },
   ageGroups: { include: { ageGroup: true } }
 } satisfies Prisma.PsychologistProfileInclude;
+
+const publicSearchSelect = {
+  id: true,
+  photoUrl: true,
+  city: true,
+  consultationPrice: true,
+  experienceYears: true,
+  languages: true,
+  user: { select: { firstName: true, lastName: true } },
+  specialties: {
+    select: { specialty: { select: { id: true, name: true } } }
+  },
+  concerns: {
+    select: { concern: { select: { id: true, name: true } } }
+  }
+} satisfies Prisma.PsychologistProfileSelect;
+
+type PublicSearchProfile = Prisma.PsychologistProfileGetPayload<{
+  select: typeof publicSearchSelect;
+}>;
+
+export async function getPsychologistRatingSummaries(
+  psychologistIds: string[]
+) {
+  if (psychologistIds.length === 0) return new Map();
+
+  // Read-time aggregates stay accurate after a new review or moderation.
+  const groupedReviews = await prisma.review.groupBy({
+    by: ["appointmentId", "isHidden"],
+    where: {
+      appointment: { is: { psychologistId: { in: psychologistIds } } }
+    },
+    _avg: { rating: true },
+    _count: { _all: true }
+  });
+  if (groupedReviews.length === 0) return new Map();
+
+  const appointments = await prisma.appointment.findMany({
+    where: { id: { in: groupedReviews.map(({ appointmentId }) => appointmentId) } },
+    select: { id: true, psychologistId: true }
+  });
+
+  return summarizeReviewGroups(
+    groupedReviews.map((group) => ({
+      appointmentId: group.appointmentId,
+      isHidden: group.isHidden,
+      averageRating: group._avg.rating,
+      count: group._count._all
+    })),
+    new Map(appointments.map(({ id, psychologistId }) => [id, psychologistId]))
+  );
+}
+
+async function getPsychologistRatingSummary(psychologistId: string) {
+  // Compute ratings at read time so new reviews and moderation are reflected immediately.
+  const aggregate = await prisma.review.aggregate({
+    where: {
+      isHidden: false,
+      appointment: { is: { psychologistId } }
+    },
+    _avg: { rating: true },
+    _count: { _all: true }
+  });
+  return {
+    averageRating: roundAverageRating(aggregate._avg.rating),
+    reviewCount: aggregate._count._all
+  };
+}
 
 export async function listPublicPsychologists(query: PsychologistListQuery) {
   const page = Number(query.page);
@@ -84,30 +156,47 @@ export async function listPublicPsychologists(query: PsychologistListQuery) {
           ? [{ experienceYears: "desc" }, ...nameOrder]
           : nameOrder;
 
-  const [profiles, total] = await prisma.$transaction([
-    prisma.psychologistProfile.findMany({
+  let profiles: PublicSearchProfile[];
+  let total: number;
+  let ratingSummaries: Awaited<ReturnType<typeof getPsychologistRatingSummaries>>;
+
+  if (query.minRating !== undefined) {
+    const candidates = await prisma.psychologistProfile.findMany({
       where,
+      select: { id: true }
+    });
+    ratingSummaries = await getPsychologistRatingSummaries(
+      candidates.map(({ id }) => id)
+    );
+    const matchingIds = candidates
+      .filter(
+        ({ id }) =>
+          (ratingSummaries.get(id)?.averageRating ?? 0) >= Number(query.minRating)
+      )
+      .map(({ id }) => id);
+    total = matchingIds.length;
+    profiles = await prisma.psychologistProfile.findMany({
+      where: { ...where, id: { in: matchingIds } },
       orderBy,
       skip: (page - 1) * limit,
       take: limit,
-      select: {
-        id: true,
-        photoUrl: true,
-        city: true,
-        consultationPrice: true,
-        experienceYears: true,
-        languages: true,
-        user: { select: { firstName: true, lastName: true } },
-        specialties: {
-          select: { specialty: { select: { id: true, name: true } } }
-        },
-        concerns: {
-          select: { concern: { select: { id: true, name: true } } }
-        }
-      }
-    }),
-    prisma.psychologistProfile.count({ where })
-  ]);
+      select: publicSearchSelect
+    });
+  } else {
+    [profiles, total] = await prisma.$transaction([
+      prisma.psychologistProfile.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+        select: publicSearchSelect
+      }),
+      prisma.psychologistProfile.count({ where })
+    ]);
+    ratingSummaries = await getPsychologistRatingSummaries(
+      profiles.map(({ id }) => id)
+    );
+  }
 
   return {
     items: profiles.map((profile) => ({
@@ -122,8 +211,8 @@ export async function listPublicPsychologists(query: PsychologistListQuery) {
       languages: profile.languages,
       specialties: profile.specialties.map(({ specialty }) => specialty),
       concerns: profile.concerns.map(({ concern }) => concern),
-      averageRating: null,
-      reviewCount: 0
+      averageRating: ratingSummaries.get(profile.id)?.averageRating ?? null,
+      reviewCount: ratingSummaries.get(profile.id)?.reviewCount ?? 0
     })),
     total,
     page,
@@ -132,7 +221,7 @@ export async function listPublicPsychologists(query: PsychologistListQuery) {
   };
 }
 
-export async function getPublicPsychologist(id: string) {
+export async function getPublicPsychologist(id: string, patientId?: string) {
   const profile = await prisma.psychologistProfile.findFirst({
     where: {
       id,
@@ -168,6 +257,18 @@ export async function getPublicPsychologist(id: string) {
     throw new AppError(404, "Profil psychologue introuvable.");
   }
 
+  const [ratingSummary, favorite] = await Promise.all([
+    getPsychologistRatingSummary(id),
+    patientId
+      ? prisma.favorite.findUnique({
+          where: {
+            patientId_psychologistId: { patientId, psychologistId: id }
+          },
+          select: { id: true }
+        })
+      : Promise.resolve(null)
+  ]);
+
   return {
     id: profile.id,
     firstName: profile.user.firstName,
@@ -184,8 +285,8 @@ export async function getPublicPsychologist(id: string) {
     specialties: profile.specialties.map(({ specialty }) => specialty),
     concerns: profile.concerns.map(({ concern }) => concern),
     ageGroups: profile.ageGroups.map(({ ageGroup }) => ageGroup),
-    averageRating: null,
-    reviewCount: 0
+    ...ratingSummary,
+    isFavorite: favorite !== null
   };
 }
 

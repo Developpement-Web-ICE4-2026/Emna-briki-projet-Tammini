@@ -27,6 +27,7 @@ export const psychologistListQuerySchema = z
     language: languageSchema.optional(),
     priceMin: numericQuerySchema.optional(),
     priceMax: numericQuerySchema.optional(),
+    minRating: z.enum(["1", "2", "3", "4", "5"]).optional(),
     search: z.string().trim().optional(),
     page: positiveIntegerQuerySchema.default("1"),
     limit: positiveIntegerQuerySchema.default("9"),
