@@ -1,4 +1,3 @@
-import { ComingSoonComponent } from './shared/components/coming-soon/coming-soon.component';
 import { HomeComponent } from './features/home/home.component';
 import { NotFoundComponent } from './shared/components/not-found/not-found.component';
 import { ResolveFn, Routes, UrlMatcher } from '@angular/router';
@@ -25,6 +24,7 @@ import { PatientAppointmentsPageComponent } from './features/patient/patient-app
 import { PsychologistRequestsPageComponent } from './features/psychologist/psychologist-requests-page.component';
 import { PsychologistCalendarPageComponent } from './features/psychologist/psychologist-calendar-page.component';
 import { PsychologistHistoryPageComponent } from './features/psychologist/psychologist-history-page.component';
+import { MatchingPageComponent } from './features/patient/matching-page.component';
 
 const authPageMatcher: UrlMatcher = (segments) => {
   const isAuthPath =
@@ -39,7 +39,12 @@ const authPageModeResolver: ResolveFn<AuthPageMode> = (route) =>
 export const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
   { path: 'home', component: HomeComponent },
-  { path: 'matching', component: ComingSoonComponent },
+  {
+    path: 'matching',
+    component: MatchingPageComponent,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['PATIENT'] },
+  },
   { path: 'psychologists/:id', component: PsychologistProfilePageComponent },
   { path: 'psychologists', component: PsychologistsPageComponent },
   { path: 'connexion', redirectTo: 'login' },

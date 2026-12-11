@@ -22,6 +22,12 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
               >Tableau de bord</a>
               <a
                 class="whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium text-ink/75 hover:bg-beige/35"
+                routerLink="/matching"
+                routerLinkActive="bg-soft-blue/60 text-ink"
+                ariaCurrentWhenActive="page"
+              >Trouver un professionnel</a>
+              <a
+                class="whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium text-ink/75 hover:bg-beige/35"
                 routerLink="/patient/appointments"
                 routerLinkActive="bg-soft-blue/60 text-ink"
                 ariaCurrentWhenActive="page"
