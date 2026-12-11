@@ -30,6 +30,14 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
               >
                 Mon profil
               </a>
+              <a
+                class="whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium text-ink/75 hover:bg-beige/35"
+                routerLink="/psychologist/availabilities"
+                routerLinkActive="bg-soft-blue/60 text-ink"
+                ariaCurrentWhenActive="page"
+              >
+                Disponibilités
+              </a>
             </nav>
           </aside>
           <section class="min-w-0"><router-outlet /></section>

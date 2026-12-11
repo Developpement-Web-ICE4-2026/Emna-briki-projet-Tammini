@@ -19,6 +19,7 @@ import { VerificationsPageComponent } from './features/admin/verifications-page.
 import { PsychologistLayoutComponent } from './features/psychologist/psychologist-layout.component';
 import { PsychologistProfilePageComponent as PsychologistProfileEditorComponent } from './features/psychologist/psychologist-profile-page.component';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
+import { PsychologistAvailabilitiesPageComponent } from './features/psychologist/psychologist-availabilities-page.component';
 
 const authPageMatcher: UrlMatcher = (segments) => {
   const isAuthPath =
@@ -60,6 +61,7 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: PsychologistDashboardComponent },
+      { path: 'availabilities', component: PsychologistAvailabilitiesPageComponent },
       {
         path: 'profile',
         component: PsychologistProfileEditorComponent,
