@@ -35,20 +35,14 @@ import { PsychologistCardComponent } from '../psychologists/psychologist-card.co
       } @else if (error()) {
         <section class="rounded-2xl border border-blush bg-white p-6 text-center shadow-sm" role="alert">
           <h3 class="font-serif text-2xl font-medium text-ink">
-            {{ needsPreferences() ? 'Commencez par le questionnaire' : 'Les recommandations ne sont pas disponibles' }}
+            Les recommandations ne sont pas disponibles
           </h3>
           <p class="mx-auto mt-2 max-w-xl text-sm leading-6 text-ink/70">{{ error() }}</p>
-          @if (needsPreferences()) {
-            <a class="mt-5 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" routerLink="/matching">
-              Répondre au questionnaire
-            </a>
-          } @else {
-            <button
-              class="mt-5 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              type="button"
-              (click)="loadResults()"
-            >Réessayer</button>
-          }
+          <button
+            class="mt-5 min-h-12 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            type="button"
+            (click)="loadResults()"
+          >Réessayer</button>
         </section>
       } @else if (matchingService.results(); as response) {
         @if (!response.availabilityFilterApplied) {
@@ -72,7 +66,7 @@ import { PsychologistCardComponent } from '../psychologists/psychologist-card.co
           <p class="text-sm text-ink/70">
             Profils 1 à {{ response.items.length }} sur {{ response.total }}
           </p>
-          <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div class="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             @for (psychologist of response.items; track psychologist.id) {
               <app-psychologist-card
                 [psychologist]="psychologist"
@@ -91,7 +85,6 @@ export class MatchingResultsPageComponent {
   private readonly router = inject(Router);
   readonly matchingService = inject(MatchingService);
   readonly error = signal<string | null>(null);
-  readonly needsPreferences = signal(false);
 
   constructor() {
     this.loadResults();
@@ -99,12 +92,10 @@ export class MatchingResultsPageComponent {
 
   loadResults(): void {
     this.error.set(null);
-    this.needsPreferences.set(false);
     this.matchingService.findMatches().subscribe({
       error: (error: unknown) => {
         if (error instanceof HttpErrorResponse && error.status === 404) {
-          this.needsPreferences.set(true);
-          this.error.set('Enregistrez vos réponses pour recevoir des recommandations personnalisées.');
+          void this.router.navigateByUrl('/matching');
           return;
         }
         this.error.set(apiErrorMessage(error, 'Impossible de charger les recommandations. Réessayez.'));

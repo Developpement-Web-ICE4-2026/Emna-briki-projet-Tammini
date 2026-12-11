@@ -48,12 +48,12 @@ describe('MatchingService', () => {
     expect(service.savingPreferences()).toBe(false);
   });
 
-  it('requests saved matches with an empty body and updates result state', () => {
+  it('requests saved matches without a body and updates result state', () => {
     service.findMatches().subscribe();
 
     const request = http.expectOne(`${environment.apiUrl}/matching`);
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({});
+    expect(request.request.body).toBeNull();
     expect(service.loadingResults()).toBe(true);
 
     request.flush(results);

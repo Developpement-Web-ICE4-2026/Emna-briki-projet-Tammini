@@ -42,11 +42,9 @@ export class MatchingService {
 
   findMatches(input?: MatchingPreferencesInput): Observable<MatchingResponse> {
     this._loadingResults.set(true);
-    return this.http
-      .post<MatchingResponse>(this.apiUrl, input ?? {})
-      .pipe(
-        tap((results) => this._results.set(results)),
-        finalize(() => this._loadingResults.set(false)),
-      );
+    return this.http.post<MatchingResponse>(this.apiUrl, input).pipe(
+      tap((results) => this._results.set(results)),
+      finalize(() => this._loadingResults.set(false)),
+    );
   }
 }

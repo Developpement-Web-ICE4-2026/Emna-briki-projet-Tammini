@@ -26,6 +26,7 @@ import { PsychologistCalendarPageComponent } from './features/psychologist/psych
 import { PsychologistHistoryPageComponent } from './features/psychologist/psychologist-history-page.component';
 import { MatchingPageComponent } from './features/patient/matching-page.component';
 import { MatchingResultsPageComponent } from './features/patient/matching-results-page.component';
+import { MatchingLayoutComponent } from './features/patient/matching-layout.component';
 
 const authPageMatcher: UrlMatcher = (segments) => {
   const isAuthPath =
@@ -42,6 +43,7 @@ export const routes: Routes = [
   { path: 'home', component: HomeComponent },
   {
     path: 'matching',
+    component: MatchingLayoutComponent,
     canActivate: [authGuard, roleGuard],
     data: { roles: ['PATIENT'] },
     children: [

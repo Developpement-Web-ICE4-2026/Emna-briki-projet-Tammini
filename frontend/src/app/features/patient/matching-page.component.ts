@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   AbstractControl,
   FormControl,
@@ -71,10 +71,10 @@ const budgetValidator: ValidatorFn = (control: AbstractControl): ValidationError
 
 @Component({
   selector: 'app-matching-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule],
   template: `
     <main class="space-y-6">
-      <header>
+      <header class="mx-auto max-w-3xl">
         <p class="text-sm font-semibold tracking-wide text-ink/60">UN ACCOMPAGNEMENT À VOTRE RYTHME</p>
         <h2 class="mt-1 font-serif text-3xl font-medium text-ink">Trouvons un profil qui vous correspond</h2>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-ink/70">
@@ -87,21 +87,12 @@ const budgetValidator: ValidatorFn = (control: AbstractControl): ValidationError
           {{ error() }}
         </p>
       }
-      @if (saved()) {
-        <p class="rounded-xl border border-sage/60 bg-sage/25 px-4 py-3 text-sm text-ink" role="status">
-          Vos réponses sont enregistrées. Vous pourrez les modifier à tout moment.
-          <a class="ml-1 font-semibold underline underline-offset-2" routerLink="/matching/results">
-            Voir les profils qui vous correspondent
-          </a>
-        </p>
-      }
-
       @if (initialLoading()) {
         <p class="rounded-2xl bg-white p-8 text-center text-sm text-ink/70 shadow-sm" role="status">
           Préparation de votre questionnaire…
         </p>
       } @else {
-        <section class="rounded-2xl bg-white p-5 shadow-sm md:p-8" aria-labelledby="matching-heading">
+        <section class="mx-auto max-w-3xl rounded-2xl bg-white p-6 shadow-sm sm:p-8 lg:p-10" aria-labelledby="matching-heading">
           <div class="mb-7">
             <div class="flex items-center justify-between gap-3">
               <p class="text-sm font-semibold text-ink">
@@ -119,7 +110,7 @@ const budgetValidator: ValidatorFn = (control: AbstractControl): ValidationError
             >
               <div class="h-full rounded-full bg-primary" [style.width.%]="progressPercent()"></div>
             </div>
-            <ol class="mt-4 grid grid-cols-3 gap-2 text-center text-xs text-ink/60 sm:grid-cols-6">
+            <ol class="mt-4 hidden grid-cols-6 gap-2 text-center text-xs text-ink/60 sm:grid">
               @for (step of stepLabels; track step; let index = $index) {
                 <li [attr.aria-current]="index === currentStep() && !isSummary() ? 'step' : null"
                     [class.font-semibold]="index === currentStep() && !isSummary()"
@@ -304,20 +295,20 @@ const budgetValidator: ValidatorFn = (control: AbstractControl): ValidationError
 
             <div class="mt-8 flex flex-wrap justify-between gap-3 border-t border-ink/10 pt-5">
               <button
-                class="rounded-xl border border-ink/20 px-5 py-2.5 text-sm font-semibold text-ink hover:bg-beige/25 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40"
+                class="min-h-12 rounded-xl border border-ink/20 px-6 py-3 text-sm font-semibold text-ink hover:bg-beige/25 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40"
                 type="button"
                 [disabled]="currentStep() === 0"
                 (click)="previous()"
               >Précédent</button>
               @if (isSummary()) {
                 <button
-                  class="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-ink hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60"
+                  class="min-h-12 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-ink hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60"
                   type="submit"
                   [disabled]="matchingService.savingPreferences()"
                 >{{ matchingService.savingPreferences() ? 'Enregistrement…' : 'Enregistrer mes réponses' }}</button>
               } @else {
                 <button
-                  class="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-ink hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  class="min-h-12 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-ink hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                   type="button"
                   (click)="next()"
                 >{{ currentStep() === 5 ? 'Vérifier mes réponses' : 'Continuer' }}</button>
@@ -330,6 +321,7 @@ const budgetValidator: ValidatorFn = (control: AbstractControl): ValidationError
   `,
 })
 export class MatchingPageComponent {
+  private readonly router = inject(Router);
   private readonly concernService = inject(ConcernService);
   private readonly notifications = inject(NotificationService);
   readonly matchingService = inject(MatchingService);
@@ -337,7 +329,6 @@ export class MatchingPageComponent {
   readonly currentStep = signal(0);
   readonly referenceLoading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly saved = signal(false);
   readonly showCustomBudget = signal(false);
   readonly budgetRanges = budgetRanges;
   readonly languageOptions = languageOptions;
@@ -431,19 +422,16 @@ export class MatchingPageComponent {
         (this.form.hasError('budgetRequired') || this.form.hasError('budgetReversed')))
     ) return;
     this.error.set(null);
-    this.saved.set(false);
     this.currentStep.update((step) => Math.min(step + 1, 6));
   }
 
   previous(): void {
     this.error.set(null);
-    this.saved.set(false);
     this.currentStep.update((step) => Math.max(step - 1, 0));
   }
 
   goToStep(step: number): void {
     this.error.set(null);
-    this.saved.set(false);
     this.currentStep.set(step);
   }
 
@@ -453,7 +441,6 @@ export class MatchingPageComponent {
       selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id],
     );
     this.form.controls.concernIds.markAsTouched();
-    this.saved.set(false);
   }
 
   isConcernSelected(id: string): boolean {
@@ -472,7 +459,6 @@ export class MatchingPageComponent {
     }
     this.form.controls.selectedAvailability.setValue(next);
     this.form.controls.selectedAvailability.markAsTouched();
-    this.saved.set(false);
   }
 
   isAvailabilitySelected(value: AvailabilityPreference): boolean {
@@ -499,8 +485,8 @@ export class MatchingPageComponent {
     this.error.set(null);
     this.matchingService.savePreferences(input).subscribe({
       next: () => {
-        this.saved.set(true);
-        this.notifications.show('Vos réponses de matching ont été enregistrées.');
+        this.notifications.show('Vos réponses ont été enregistrées.');
+        void this.router.navigateByUrl('/matching/results');
       },
       error: (error: unknown) =>
         this.error.set(apiErrorMessage(error, 'Impossible d’enregistrer vos réponses. Réessayez.')),
