@@ -45,6 +45,10 @@ export const openApiSpec = swaggerJsdoc({
         description: "Demandes et suivi des rendez-vous patient-psychologue.",
       },
       {
+        name: "Admin",
+        description: "Statistiques agrégées de la plateforme.",
+      },
+      {
         name: "Reviews",
         description: "Avis de patients après un rendez-vous terminé.",
       },
@@ -571,6 +575,67 @@ export const openApiSpec = swaggerJsdoc({
                 totalPages: { type: "integer" },
                 averageRating: { type: "number", nullable: true },
                 reviewCount: { type: "integer" },
+              },
+            },
+            AdminStatistics: {
+              type: "object",
+              required: ["users", "psychologists", "appointments", "reviews"],
+              properties: {
+                users: {
+                  type: "object",
+                  required: ["total", "patients", "psychologists", "suspendedAccounts"],
+                  properties: {
+                    total: { type: "integer" },
+                    patients: { type: "integer" },
+                    psychologists: { type: "integer" },
+                    suspendedAccounts: { type: "integer" },
+                  },
+                },
+                psychologists: {
+                  type: "object",
+                  required: ["pending", "verified", "refused", "toComplete"],
+                  properties: {
+                    pending: { type: "integer" },
+                    verified: { type: "integer" },
+                    refused: { type: "integer" },
+                    toComplete: { type: "integer" },
+                  },
+                },
+                appointments: {
+                  type: "object",
+                  required: ["total", "byStatus"],
+                  properties: {
+                    total: { type: "integer" },
+                    byStatus: {
+                      type: "object",
+                      required: [
+                        "PENDING",
+                        "CONFIRMED",
+                        "REFUSED",
+                        "CANCELLED",
+                        "COMPLETED",
+                        "NO_SHOW",
+                      ],
+                      properties: {
+                        PENDING: { type: "integer" },
+                        CONFIRMED: { type: "integer" },
+                        REFUSED: { type: "integer" },
+                        CANCELLED: { type: "integer" },
+                        COMPLETED: { type: "integer" },
+                        NO_SHOW: { type: "integer" },
+                      },
+                    },
+                  },
+                },
+                reviews: {
+                  type: "object",
+                  required: ["totalVisible", "totalHidden", "averageRating"],
+                  properties: {
+                    totalVisible: { type: "integer" },
+                    totalHidden: { type: "integer" },
+                    averageRating: { type: "number", nullable: true },
+                  },
+                },
               },
             },
           },
