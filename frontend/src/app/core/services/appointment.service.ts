@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { forkJoin, map, Observable, finalize, tap } from 'rxjs';
+import { EMPTY, expand, forkJoin, map, Observable, finalize, reduce, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   Appointment,
@@ -37,11 +37,11 @@ export class AppointmentService {
   listAcrossScopes(limit = 30): Observable<Appointment[]> {
     this._loading.set(true);
     return forkJoin({
-      upcoming: this.requestList({ scope: 'upcoming', limit }),
-      past: this.requestList({ scope: 'past', limit }),
+      upcoming: this.requestAllScopePages('upcoming', limit),
+      past: this.requestAllScopePages('past', limit),
     }).pipe(
       map(({ upcoming, past }) =>
-        [...upcoming.items, ...past.items].sort(
+        [...upcoming, ...past].sort(
           (a, b) => b.appointmentDate.localeCompare(a.appointmentDate),
         ),
       ),
@@ -61,6 +61,21 @@ export class AppointmentService {
       }
     }
     return this.http.get<AppointmentPage>(this.apiUrl, { params });
+  }
+
+  private requestAllScopePages(
+    scope: 'upcoming' | 'past',
+    limit: number,
+  ): Observable<Appointment[]> {
+    return this.requestList({ scope, page: 1, limit }).pipe(
+      expand((page) =>
+        page.page < page.totalPages
+          ? this.requestList({ scope, page: page.page + 1, limit })
+          : EMPTY,
+      ),
+      map((page) => page.items),
+      reduce((items, pageItems) => [...items, ...pageItems], [] as Appointment[]),
+    );
   }
 
   getById(id: string): Observable<Appointment> {

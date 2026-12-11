@@ -22,6 +22,9 @@ import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 import { PsychologistAvailabilitiesPageComponent } from './features/psychologist/psychologist-availabilities-page.component';
 import { PatientLayoutComponent } from './features/patient/patient-layout.component';
 import { PatientAppointmentsPageComponent } from './features/patient/patient-appointments-page.component';
+import { PsychologistRequestsPageComponent } from './features/psychologist/psychologist-requests-page.component';
+import { PsychologistCalendarPageComponent } from './features/psychologist/psychologist-calendar-page.component';
+import { PsychologistHistoryPageComponent } from './features/psychologist/psychologist-history-page.component';
 
 const authPageMatcher: UrlMatcher = (segments) => {
   const isAuthPath =
@@ -74,6 +77,9 @@ export const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: PsychologistDashboardComponent },
       { path: 'availabilities', component: PsychologistAvailabilitiesPageComponent },
+      { path: 'requests', component: PsychologistRequestsPageComponent },
+      { path: 'calendar', component: PsychologistCalendarPageComponent },
+      { path: 'history', component: PsychologistHistoryPageComponent },
       {
         path: 'profile',
         component: PsychologistProfileEditorComponent,

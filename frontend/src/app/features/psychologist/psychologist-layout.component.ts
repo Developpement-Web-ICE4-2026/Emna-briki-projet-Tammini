@@ -38,6 +38,30 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
               >
                 Disponibilités
               </a>
+              <a
+                class="whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium text-ink/75 hover:bg-beige/35"
+                routerLink="/psychologist/requests"
+                routerLinkActive="bg-soft-blue/60 text-ink"
+                ariaCurrentWhenActive="page"
+              >
+                Demandes
+              </a>
+              <a
+                class="whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium text-ink/75 hover:bg-beige/35"
+                routerLink="/psychologist/calendar"
+                routerLinkActive="bg-soft-blue/60 text-ink"
+                ariaCurrentWhenActive="page"
+              >
+                Calendrier
+              </a>
+              <a
+                class="whitespace-nowrap rounded-xl px-4 py-3 text-sm font-medium text-ink/75 hover:bg-beige/35"
+                routerLink="/psychologist/history"
+                routerLinkActive="bg-soft-blue/60 text-ink"
+                ariaCurrentWhenActive="page"
+              >
+                Historique
+              </a>
             </nav>
           </aside>
           <section class="min-w-0"><router-outlet /></section>
