@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import {
   AccountStatus,
+  AppointmentStatus,
   AvailabilityStatus,
   Language,
   PrismaClient,
@@ -75,7 +76,6 @@ const psychologists = [
     specialties: ["TCC", "Psychologie clinique"],
     concerns: ["Stress", "Anxiété", "Insomnie", "Burnout"],
     ageGroups: ["Adultes", "Adolescents"],
-    availabilityStartHour: 9,
     verificationStatus: VerificationStatus.VERIFIE,
     verificationComment: null
   },
@@ -95,7 +95,6 @@ const psychologists = [
     specialties: ["Psychologie clinique", "Thérapie familiale", "Thérapie systémique"],
     concerns: ["Tristesse", "Relations familiales", "Confiance en soi"],
     ageGroups: ["Enfants", "Adolescents", "Adultes"],
-    availabilityStartHour: 13,
     verificationStatus: VerificationStatus.VERIFIE,
     verificationComment: null
   },
@@ -115,7 +114,6 @@ const psychologists = [
     specialties: ["Psychologie du travail", "Thérapie de couple"],
     concerns: ["Burnout", "Stress professionnel", "Relations amoureuses", "Pression des examens"],
     ageGroups: ["Adolescents", "Adultes", "Personnes âgées"],
-    availabilityStartHour: 17,
     verificationStatus: VerificationStatus.VERIFIE,
     verificationComment: null
   },
@@ -135,7 +133,6 @@ const psychologists = [
     specialties: ["Psychologie clinique", "TCC"],
     concerns: ["Stress", "Anxiété", "Confiance en soi"],
     ageGroups: ["Adultes"],
-    availabilityStartHour: 10,
     verificationStatus: VerificationStatus.EN_ATTENTE,
     verificationComment: null
   },
@@ -155,7 +152,6 @@ const psychologists = [
     specialties: ["Psychologie de l'enfant et de l'adolescent", "TCC"],
     concerns: ["Stress académique", "Pression des examens"],
     ageGroups: ["Adolescents", "Adultes"],
-    availabilityStartHour: 14,
     verificationStatus: VerificationStatus.EN_ATTENTE,
     verificationComment: null
   },
@@ -175,19 +171,35 @@ const psychologists = [
     specialties: ["Thérapie familiale", "Thérapie systémique"],
     concerns: ["Relations familiales", "Relations amoureuses"],
     ageGroups: ["Adultes"],
-    availabilityStartHour: 11,
     verificationStatus: VerificationStatus.A_COMPLETER,
     verificationComment: "Veuillez compléter vos diplômes et votre numéro d'enregistrement."
   }
 ];
 
-function futureDate(daysAhead: number): Date {
-  const date = new Date();
-  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate() + daysAhead));
+function dateOffset(daysFromToday: number): Date {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Tunis",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + daysFromToday);
+  return date;
 }
 
 function timeOfDay(hour: number): Date {
   return new Date(Date.UTC(1970, 0, 1, hour));
+}
+
+function tunisDateTime(date: Date, hour: number): Date {
+  // PostgreSQL stores the appointment instant in UTC; Tunisia is UTC+1.
+  return new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), hour - 1)
+  );
 }
 
 async function seed(): Promise<void> {
@@ -251,7 +263,7 @@ async function seed(): Promise<void> {
 
   // All fictitious seed accounts use the plain password Password123!.
   const passwordHash = await bcrypt.hash("Password123!", 10);
-  await prisma.user.upsert({
+  const demoPatient = await prisma.user.upsert({
     where: { email: "admin@example.tn" },
     update: { firstName: "Admin", lastName: "Tammini", role: Role.ADMIN, status: AccountStatus.ACTIVE },
     create: {
@@ -278,6 +290,9 @@ async function seed(): Promise<void> {
       city: "Tunis"
     }
   });
+
+  const verifiedProfiles: Array<{ id: string }> = [];
+  const firstVerifiedSchedule: Array<{ id: string; date: Date; hour: number }> = [];
 
   for (const [psychologistIndex, data] of psychologists.entries()) {
     const user = await prisma.user.upsert({
@@ -372,26 +387,167 @@ async function seed(): Promise<void> {
       });
     }
 
-    for (let slot = 0; slot < 3; slot += 1) {
-      const id = `seed-availability-${psychologistIndex + 1}-${slot + 1}`;
-      await prisma.availability.upsert({
-        where: { id },
-        update: {
-          date: futureDate(2 + slot * 2),
-          startTime: timeOfDay(data.availabilityStartHour),
-          endTime: timeOfDay(data.availabilityStartHour + 1),
-          status: AvailabilityStatus.AVAILABLE
-        },
-        create: {
-          id,
-          psychologistId: profile.id,
-          date: futureDate(2 + slot * 2),
-          startTime: timeOfDay(data.availabilityStartHour),
-          endTime: timeOfDay(data.availabilityStartHour + 1),
-          status: AvailabilityStatus.AVAILABLE
+    if (data.verificationStatus === VerificationStatus.VERIFIE) {
+      verifiedProfiles.push({ id: profile.id });
+      for (let day = 1; day <= 14; day += 1) {
+        const date = dateOffset(day);
+        const hours = [9, 14, 18];
+        for (const [part, hour] of hours.entries()) {
+          const slotNumber = (day - 1) * hours.length + part + 1;
+          const id = `seed-availability-${psychologistIndex + 1}-${slotNumber}`;
+          await prisma.availability.upsert({
+            where: { id },
+            update: {
+              date,
+              startTime: timeOfDay(hour),
+              endTime: timeOfDay(hour + 1),
+              status: AvailabilityStatus.AVAILABLE
+            },
+            create: {
+              id,
+              psychologistId: profile.id,
+              date,
+              startTime: timeOfDay(hour),
+              endTime: timeOfDay(hour + 1),
+              status: AvailabilityStatus.AVAILABLE
+            }
+          });
+          if (psychologistIndex === 0) {
+            firstVerifiedSchedule.push({ id, date, hour });
+          }
         }
-      });
+      }
     }
+  }
+
+  const primaryPsychologist = verifiedProfiles[0];
+  if (!primaryPsychologist) {
+    throw new Error("At least one verified demo psychologist is required for appointment seeds.");
+  }
+
+  const futureAppointment = (
+    id: string,
+    status: AppointmentStatus,
+    slotIndex: number
+  ) => {
+    const slot = firstVerifiedSchedule[slotIndex];
+    if (!slot) {
+      throw new Error(`Missing future demo slot at index ${slotIndex}.`);
+    }
+    return { id, availabilityId: slot.id, date: slot.date, hour: slot.hour, status };
+  };
+
+  const seededAppointments: Array<{
+    id: string;
+    availabilityId: string;
+    date: Date;
+    hour: number;
+    status: AppointmentStatus;
+  }> = [
+    futureAppointment("seed-appointment-pending", AppointmentStatus.PENDING, 0),
+    futureAppointment("seed-appointment-confirmed", AppointmentStatus.CONFIRMED, 4),
+    futureAppointment("seed-appointment-refused", AppointmentStatus.REFUSED, 8),
+    futureAppointment("seed-appointment-cancelled", AppointmentStatus.CANCELLED, 9)
+  ];
+
+  const historicalAppointments: Array<{
+    id: string;
+    slotId: string;
+    date: Date;
+    hour: number;
+    status: AppointmentStatus;
+  }> = [
+    {
+      id: "seed-appointment-completed-1",
+      slotId: "seed-availability-history-1",
+      date: dateOffset(-3),
+      hour: 9,
+      status: AppointmentStatus.COMPLETED
+    },
+    {
+      id: "seed-appointment-completed-2",
+      slotId: "seed-availability-history-2",
+      date: dateOffset(-7),
+      hour: 14,
+      status: AppointmentStatus.COMPLETED
+    },
+    {
+      id: "seed-appointment-no-show",
+      slotId: "seed-availability-history-3",
+      date: dateOffset(-10),
+      hour: 18,
+      status: AppointmentStatus.NO_SHOW
+    }
+  ];
+
+  for (const appointment of historicalAppointments) {
+    await prisma.availability.upsert({
+      where: { id: appointment.slotId },
+      update: {
+        date: appointment.date,
+        startTime: timeOfDay(appointment.hour),
+        endTime: timeOfDay(appointment.hour + 1),
+        status: AvailabilityStatus.BOOKED
+      },
+      create: {
+        id: appointment.slotId,
+        psychologistId: primaryPsychologist.id,
+        date: appointment.date,
+        startTime: timeOfDay(appointment.hour),
+        endTime: timeOfDay(appointment.hour + 1),
+        status: AvailabilityStatus.BOOKED
+      }
+    });
+  }
+
+  for (const appointment of seededAppointments) {
+    const availability = await prisma.availability.update({
+      where: { id: appointment.availabilityId },
+      data: {
+        status: appointment.status === AppointmentStatus.CONFIRMED
+          ? AvailabilityStatus.BOOKED
+          : AvailabilityStatus.AVAILABLE
+      }
+    });
+    await prisma.appointment.upsert({
+      where: { id: appointment.id },
+      update: {
+        patientId: demoPatient.id,
+        psychologistId: primaryPsychologist.id,
+        availabilityId: availability.id,
+        appointmentDate: tunisDateTime(appointment.date, appointment.hour),
+        status: appointment.status
+      },
+      create: {
+        id: appointment.id,
+        patientId: demoPatient.id,
+        psychologistId: primaryPsychologist.id,
+        availabilityId: availability.id,
+        appointmentDate: tunisDateTime(appointment.date, appointment.hour),
+        status: appointment.status
+      }
+    });
+  }
+
+  for (const appointment of historicalAppointments) {
+    await prisma.appointment.upsert({
+      where: { id: appointment.id },
+      update: {
+        patientId: demoPatient.id,
+        psychologistId: primaryPsychologist.id,
+        availabilityId: appointment.slotId,
+        appointmentDate: tunisDateTime(appointment.date, appointment.hour),
+        status: appointment.status
+      },
+      create: {
+        id: appointment.id,
+        patientId: demoPatient.id,
+        psychologistId: primaryPsychologist.id,
+        availabilityId: appointment.slotId,
+        appointmentDate: tunisDateTime(appointment.date, appointment.hour),
+        status: appointment.status
+      }
+    });
   }
 }
 

@@ -39,12 +39,12 @@ enum AvailabilityStatus {
 }
 
 enum AppointmentStatus {
-  EN_ATTENTE
-  CONFIRME
-  REFUSE
-  ANNULE
-  TERMINE
-  ABSENT
+  PENDING
+  CONFIRMED
+  REFUSED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
 
   @@map("appointment_status")
 }
@@ -202,8 +202,9 @@ model Availability {
   endTime        DateTime            @map("end_time") @db.Time(0)
   status         AvailabilityStatus  @default(AVAILABLE)
   psychologist   PsychologistProfile @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
-  appointment    Appointment?
+  appointments   Appointment[]
 
+  @@index([psychologistId, date])
   @@map("availabilities")
 }
 
@@ -236,15 +237,18 @@ model Appointment {
   id              String              @id @default(cuid())
   patientId       String              @map("patient_id")
   psychologistId  String              @map("psychologist_id")
-  availabilityId  String              @unique @map("availability_id")
+  availabilityId  String              @map("availability_id")
   appointmentDate DateTime            @map("appointment_date") @db.Timestamptz(6)
-  status          AppointmentStatus   @default(EN_ATTENTE)
+  status          AppointmentStatus   @default(PENDING)
   createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   patient         User                @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Restrict)
   psychologist    PsychologistProfile @relation("PsychologistAppointments", fields: [psychologistId], references: [id], onDelete: Restrict)
   availability    Availability        @relation(fields: [availabilityId], references: [id], onDelete: Restrict)
   review          Review?
 
+  @@index([patientId])
+  @@index([psychologistId])
+  @@index([availabilityId])
   @@map("appointments")
 }
 
